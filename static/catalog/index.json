@@ -3,6 +3,22 @@
   "version": 1,
   "channels": [
     {
+      "id": "show_ab39233208ff42538dcbc3654b4d6d63",
+      "title": "印度小剧场",
+      "language": "en",
+      "difficulty": "basic",
+      "description": "两个印度人在用自己的印式英语讨论谁的英语口音更正宗，咖喱味儿更淡，两个人都认为自己说的比对方好",
+      "attribution": {
+        "author": "Jaysonnov301253",
+        "source_url": "",
+        "license": "All rights reserved"
+      },
+      "episodes": 2,
+      "package": "packages/411e6fe3d19574ee5c4067d07c5669d7836fc58f84448c069e4e07e89b4f2cc2.zip",
+      "bytes": 21792646,
+      "sha256": "411e6fe3d19574ee5c4067d07c5669d7836fc58f84448c069e4e07e89b4f2cc2"
+    },
+    {
       "id": "show_008bbed045b347f495b3f91a24d8aa85",
       "title": "职场3分钟",
       "language": "en",
