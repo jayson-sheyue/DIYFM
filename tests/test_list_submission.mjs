@@ -9,6 +9,7 @@ import { createBrowserAPI } from "../static/browser-api.mjs";
 import { wavBlob, RATE } from "../static/audio.mjs";
 import {
   extractPackageUrl,
+  extractPackageUrls,
   assertApproverPermission,
   redactUrl,
   downloadPackage,
@@ -18,6 +19,8 @@ import {
   APPROVED_LABEL,
 } from "../scripts/list-submission.mjs";
 import { validateCatalog } from "../scripts/catalog.mjs";
+import { createSubmissionFiles, ATTACHMENT_LIMIT } from "../static/submission-parts.mjs";
+import { encodeChannel, decodeChannel, sha256 } from "../static/sharing.mjs";
 
 const credit = { author: "Lister", source_url: "https://example.org/ch", license: "Personal listening" };
 const tone = wavBlob(Float32Array.from({ length: RATE }, (_, i) => .1 * Math.sin(2 * Math.PI * 440 * i / RATE)));
@@ -63,6 +66,42 @@ test("approver permission and URL redaction", () => {
     redactUrl("https://objects.githubusercontent.com/file?X-Amz-Credential=AKIA&X-Amz-Signature=abc"),
     /\[redacted\]$/,
   );
+});
+
+test("submission URLs collect every attachment once and preserve HTTPS-only rules", () => {
+  const a = "https://github.com/user-attachments/files/1/part1.zip", b = "https://github.com/user-attachments/files/2/part2.zip";
+  assert.deepEqual(extractPackageUrls(`[first](${a})\n${b}\n${a}\nhttp://example.org/no.zip`), [a, b]);
+  assert.throws(() => extractPackageUrls(Array.from({ length: 6 }, (_, i) => `https://example.org/${i}.zip`).join("\n")), /at most 5/);
+});
+
+test("four episodes exceeding 25MB list as one exact channel through split attachments", async () => {
+  const audio = wavBlob(new Float32Array(RATE * 150));
+  const show = { id: "show_four", title: "Four episodes", language: "en", difficulty: "basic",
+    episodes: Array.from({ length: 4 }, (_, i) => ({ id: `ep${i}`, title: `Episode ${i}`, status: "ready", duration_seconds: 150 })) };
+  const blob = await encodeChannel(show, { ...credit, episodeIds: show.episodes.map(e => e.id) }, async () => audio);
+  assert.ok(blob.size > 25_000_000);
+  const files = await createSubmissionFiles(blob, "four.zip");
+  assert.equal(files.length, 2);
+  assert.ok(files.every(f => f.blob.size < ATTACHMENT_LIMIT));
+  const urls = files.map(f => `https://github.com/user-attachments/files/9/${f.name}`);
+  const catalogDir = await mkdtemp(join(tmpdir(), "diyfm-split-list-"));
+  try {
+    await writeFile(join(catalogDir, "index.json"), JSON.stringify({ format: "diyfm-catalog", version: 1, channels: [] }));
+    const args = { repository: "test/DIYFM", issueNumber: 1, actor: "maintainer", permission: "write", catalogDir,
+      fetchImpl: async url => new Response(files[urls.indexOf(url)].blob) };
+    const result = await listApprovedSubmission({ ...args, issueBody: urls.toReversed().map(url => `[zip](${url})`).join("\n") });
+    assert.equal(result.episodes, 4);
+    assert.equal(result.channel.id, show.id);
+    assert.equal(result.digest, await sha256(await blob.arrayBuffer()));
+    assert.equal(await validateCatalog(catalogDir), 1);
+    const indexBefore = await readFile(join(catalogDir, "index.json"), "utf8");
+    const catalog = JSON.parse(indexBefore);
+    const restored = await readFile(join(catalogDir, catalog.channels[0].package));
+    const { manifest } = await decodeChannel(restored.buffer.slice(restored.byteOffset, restored.byteOffset + restored.byteLength));
+    assert.deepEqual(manifest.episodes.map(e => e.id), show.episodes.map(e => e.id));
+    await assert.rejects(listApprovedSubmission({ ...args, issueBody: urls[0] }), /incomplete, mixed or damaged/);
+    assert.equal(await readFile(join(catalogDir, "index.json"), "utf8"), indexBefore);
+  } finally { await rm(catalogDir, { recursive: true, force: true }); }
 });
 
 test("downloadPackage follows HTTPS redirects, enforces size, and rejects http redirects", async () => {

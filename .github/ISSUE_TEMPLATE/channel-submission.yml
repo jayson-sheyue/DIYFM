@@ -8,17 +8,17 @@ body:
       value: |
         Thanks for sharing. Nothing appears in **Discover** until a maintainer with write access adds the `channel-approved` label after listening. That label runs an Action that validates the ZIP and publishes the catalog.
 
-        1. In DIYFM, open your channel → **Channel options → Share channel** → save the **channel package** ZIP (not a whole-library backup). Include every finished episode you want listed (a later re-share can add new ones).
-        2. Attach that ZIP below (or paste an HTTPS download link if it is larger than 25 MB).
+        1. In DIYFM, open your channel → **Channel options → Share channel** → choose **Save submission attachments** and save every ZIP (not a whole-library backup). Include every finished episode you want listed (a later re-share can add new ones).
+        2. Attach **all** generated ZIPs below in the same issue. Large packages are automatically split into attachments under 25 MB; no external hosting is needed. An existing HTTPS download link for a complete package also works.
         3. Credits and usage terms are already inside the ZIP from the share step — you do **not** need to type them again here.
 
         **Updates:** Re-exporting the **same channel** (same DIYFM channel id) with more episodes and submitting again replaces that channel’s Discover listing after approval. It still looks like one public channel. Copies listeners already saved locally are **not** overwritten.
 
         **This issue and attachments are public.** Share only content you may distribute.
 
-        中文：在 DIYFM 里用「频道管理 → 分享频道」保存分享包（不要用整库备份），勾选想上架的成片后把 ZIP 贴到下面。署名和使用条款已在分享包里，这里不用再填。本页和附件公开可见。维护者试听后打上 `channel-approved` 才会校验并上架。**同一栏目再次分享并投稿**（频道 id 相同、内容更新），审核通过后会**替换精选里的旧快照**，听众仍看到一个公共频道；已下载到本机的旧包不会自动改写。
+        中文：在 DIYFM 里用「频道管理 → 分享频道」保存分享包（不要用整库备份），勾选想上架的成片，选择「保存投稿附件」，逐个保存并将全部 ZIP 贴到同一投稿。大包会自动分卷，每份小于 25MB，无需另找 HTTPS 链接。署名和使用条款已在分享包里，这里不用再填。本页和附件公开可见。维护者试听后打上 `channel-approved` 才会校验并上架。**同一栏目再次分享并投稿**（频道 id 相同、内容更新），审核通过后会**替换精选里的旧快照**，听众仍看到一个公共频道；已下载到本机的旧包不会自动改写。
 
-        日本語：DIYFMで「チャンネル管理 → チャンネルを共有」から共有パッケージ（ライブラリ全体のバックアップではない）を保存し、掲載したい完成話を選んでZIPを添付してください。署名と利用条件はパッケージ内にあるため再入力不要です。投稿は公開されます。メンテナーが試聴後に `channel-approved` を付けると検証のうえ掲載されます。**同じチャンネル（同一ID）を再エクスポートして再投稿**し承認されると、Discoverの旧スナップショットは**置き換え**られ、公開上は一つのチャンネルのままです。端末に保存済みのコピーは自動更新されません。
+        日本語：DIYFMで「チャンネル管理 → チャンネルを共有」から共有パッケージ（ライブラリ全体のバックアップではない）を保存し、掲載したい完成話を選び、「投稿用の添付ファイルを保存」で全ZIPを保存し、同じ投稿に添付してください。大きいパッケージは25MB未満に分割されるため、別のHTTPSリンクは不要です。署名と利用条件はパッケージ内にあるため再入力不要です。投稿は公開されます。メンテナーが試聴後に `channel-approved` を付けると検証のうえ掲載されます。**同じチャンネル（同一ID）を再エクスポートして再投稿**し承認されると、Discoverの旧スナップショットは**置き換え**られ、公開上は一つのチャンネルのままです。端末に保存済みのコピーは自動更新されません。
   - type: input
     id: title
     attributes:
@@ -39,8 +39,8 @@ body:
     id: package
     attributes:
       label: Channel package / 频道分享包 / 共有パッケージ
-      description: Drag the ZIP here (GitHub accepts attachments up to 25 MB). Larger packages, up to the 100 MiB format limit, may use an HTTPS download link instead. / 把 ZIP 拖到这里（GitHub 附件上限 25 MB；更大可用 HTTPS 链接，格式上限 100 MiB）。 / ZIPをここにドラッグ（GitHub添付は25MBまで。それ以上はHTTPSリンク、形式上限は100MiB）。
-      placeholder: diyfm-channel-….zip or https://…
+      description: Drag ALL ZIPs from Save submission attachments here. Keep every part from the same export; up to 50 episodes / 100 MiB total. A complete-package HTTPS link also works. / 将「保存投稿附件」生成的全部 ZIP 拖到这里，不要遗漏或混用不同导出的分卷；总计最多 50 集 / 100 MiB。也支持完整包的 HTTPS 链接。 / 投稿用の全ZIPをここにドラッグ。同じ書き出しの分割ファイルをすべて添付してください。合計50話・100MiBまで。完全なパッケージのHTTPSリンクも利用可能です。
+      placeholder: diyfm-channel-….zip / diyfm-channel-….part01-of-2.zip + part02-of-2.zip
     validations:
       required: true
   - type: textarea

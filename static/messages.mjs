@@ -1,5 +1,5 @@
 // UI messages only. Source messages are stable keys, including legacy local errors.
-import { SHARING_MESSAGES } from "./sharing-messages.mjs?v=2.6.1";
+import { SHARING_MESSAGES } from "./sharing-messages.mjs?v=2.6.2";
 export const MESSAGES = {
   ...SHARING_MESSAGES,
   "保存后固定用于后续新节目，已有节目不会重新制作。保存设定不调用模型。": {"en": "Saved preferences apply to future episodes and become fixed. Existing episodes are not remade. Saving setup makes no model call.", "ja": "保存後は設定が固定され、今後の制作に使われます。既存の音声は作り直されません。設定の保存ではモデルを呼び出しません。", "zh-CN": "保存后固定用于后续新节目，已有节目不会重新制作。保存设定不调用模型。"},

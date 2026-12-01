@@ -1,7 +1,7 @@
-import { i18n } from "./i18n.mjs?v=2.6.1";
+import { i18n } from "./i18n.mjs?v=2.6.2";
 import { Library } from "./library.mjs";
 import { PRESETS } from "./presets.mjs";
-import { musicInput, musicSpec, normalizeMusicKeywords, polishMusic, MUSIC_PROMPT_VERSION } from "./music.mjs?v=2.6.1";
+import { musicInput, musicSpec, normalizeMusicKeywords, polishMusic, MUSIC_PROMPT_VERSION } from "./music.mjs?v=2.6.2";
 import {
   DEFAULT_MODELS,
   MODEL_PRESETS,
@@ -11,9 +11,9 @@ import {
   googleRequest,
   speech,
   music,
-} from "./gemini.mjs?v=2.6.1";
-import { generate, speechTurns } from "./harness.mjs?v=2.6.1";
-import { validTurnTiming } from "./transcript.mjs?v=2.6.1";
+} from "./gemini.mjs?v=2.6.2";
+import { generate, speechTurns } from "./harness.mjs?v=2.6.2";
+import { validTurnTiming } from "./transcript.mjs?v=2.6.2";
 import {
   RATE,
   partsBlob,
@@ -25,9 +25,9 @@ import {
   wavBlob,
   base64Bytes,
   encodeMP3,
-} from "./audio.mjs?v=2.6.1";
+} from "./audio.mjs?v=2.6.2";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "./vendor/fflate.mjs";
-import { encodeChannel, decodeChannel, isChannelPackage, provenance, parseCatalog, readBounded, sha256, SHARE_LIMIT, CATALOG_URL } from "./sharing.mjs?v=2.6.1";
+import { encodeChannel, decodeChannel, isChannelPackage, provenance, parseCatalog, readBounded, sha256, SHARE_LIMIT, CATALOG_URL } from "./sharing.mjs?v=2.6.2";
 const uuid = () => crypto.randomUUID(),
   now = () => new Date().toISOString();
 const error = (message, status = 400) =>
@@ -352,7 +352,7 @@ export function createBrowserAPI({
               checkpoint,
               resume || {},
               (s, p, o) =>
-                import("./gemini.mjs?v=2.6.1").then((m) =>
+                import("./gemini.mjs?v=2.6.2").then((m) =>
                   m.textResult(s, p, { ...o, request: cloud }),
                 ),
             );

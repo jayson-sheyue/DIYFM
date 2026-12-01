@@ -1,4 +1,11 @@
 export const SHARING_MESSAGES = {
+  "保存投稿附件": {"en":"Save submission attachments","ja":"投稿用の添付ファイルを保存","zh-CN":"保存投稿附件"},
+  "准备投稿附件": {"en":"Prepare submission attachments","ja":"投稿用の添付ファイルを準備","zh-CN":"准备投稿附件"},
+  "保存文件": {"en":"Save file","ja":"ファイルを保存","zh-CN":"保存文件"},
+  "再次保存": {"en":"Save again","ja":"もう一度保存","zh-CN":"再次保存"},
+  "投稿附件会自动分成小于 25MB 的 ZIP。将全部附件拖入同一投稿，无需另找下载链接。": {"en":"Submission attachments are split into ZIPs under 25MB. Attach all files to one submission; no separate download link is needed.","ja":"投稿用ファイルは25MB未満のZIPに分割されます。すべてを同じ投稿に添付すれば、別のダウンロードリンクは不要です。","zh-CN":"投稿附件会自动分成小于 25MB 的 ZIP。将全部附件拖入同一投稿，无需另找下载链接。"},
+  "逐个保存下方文件，再将全部 ZIP 拖入同一 GitHub 投稿。审核时会自动合并为一个频道。分卷仅供投稿，给朋友分享请使用完整分享包。": {"en":"Save each file below, then attach all ZIPs to one GitHub submission. Review tooling restores one complete channel. Split files are for submissions; use the complete channel package to share with friends.","ja":"以下のファイルを一つずつ保存し、すべてのZIPを同じGitHub投稿に添付してください。審査ツールが一つのチャンネルに復元します。分割ファイルは投稿専用です。友人との共有には完全な共有パッケージを使ってください。","zh-CN":"逐个保存下方文件，再将全部 ZIP 拖入同一 GitHub 投稿。审核时会自动合并为一个频道。分卷仅供投稿，给朋友分享请使用完整分享包。"},
+  "大包投稿：在「分享频道」选择「保存投稿附件」，逐个保存并上传全部分卷。": {"en":"Large submissions: choose Save submission attachments in Share channel, then save and attach every part.","ja":"大きい投稿：「チャンネルを共有」で「投稿用の添付ファイルを保存」を選び、すべての分割ファイルを保存して添付してください。","zh-CN":"大包投稿：在「分享频道」选择「保存投稿附件」，逐个保存并上传全部分卷。"},
   "记住公开署名（仅本机）": {"en":"Remember public credit on this device","ja":"公開する署名をこの端末に記憶する","zh-CN":"记住公开署名（仅本机）"},
   "未完成": {"en":"Incomplete","ja":"未完了","zh-CN":"未完成"},
   "精选": {

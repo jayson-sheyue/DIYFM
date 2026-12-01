@@ -4,26 +4,31 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { SHARE_LIMIT, decodeChannel } from "../static/sharing.mjs";
 import { addCatalogPackage, validateCatalog } from "./catalog.mjs";
+import { assembleSubmissionFiles, MAX_PARTS } from "../static/submission-parts.mjs";
 
 export const APPROVED_LABEL = "channel-approved";
 export const LISTED_LABEL = "channel-listed";
 const WRITE_PERMS = new Set(["admin", "maintain", "write"]);
 
-/** Pull the first usable package URL out of a submission issue body. */
-export function extractPackageUrl(body) {
+/** Collect and deduplicate package/part URLs from a submission issue body. */
+export function extractPackageUrls(body) {
   const text = String(body || "");
   const candidates = [];
   for (const match of text.matchAll(/\[[^\]]*]\((https:\/\/[^)\s]+)\)/g)) candidates.push(match[1]);
   for (const match of text.matchAll(/(?<![(\w])(https:\/\/[^\s<>\]"'`]+)/g)) candidates.push(match[1]);
+  const urls = new Set();
   for (const raw of candidates) {
     let url;
     try { url = new URL(raw.replace(/[.,;)]+$/, "")); } catch { continue; }
     if (url.protocol !== "https:") continue;
     const path = url.pathname.toLowerCase();
-    if (path.endsWith(".zip") || path.includes("/user-attachments/files/") || path.includes("/files/")) return url.href;
+    if (path.endsWith(".zip") || path.includes("/user-attachments/files/") || path.includes("/files/")) urls.add(url.href);
   }
-  throw Error("Issue body has no HTTPS channel package ZIP or download link.");
+  if (!urls.size) throw Error("Issue body has no HTTPS channel package ZIP or download link.");
+  if (urls.size > MAX_PARTS) throw Error(`Attach at most ${MAX_PARTS} package files from one export.`);
+  return [...urls];
 }
+export function extractPackageUrl(body) { return extractPackageUrls(body)[0]; }
 
 export function assertApproverPermission(permission) {
   if (!WRITE_PERMS.has(permission)) throw Error(`Only repository write access can approve listings (got ${permission || "none"}).`);
@@ -51,7 +56,7 @@ export function successComment(result) {
     `- Episodes in package: ${result.episodes ?? result.channel?.episodes ?? "?"}`,
     `- Language: \`${result.channel.language}\``,
     `- Credit in package: ${result.attribution.author}`,
-    `- Source URL used: ${result.packageUrl}`,
+    `- Source URL(s) used: ${result.packageUrl}`,
     ``,
     `Discover updates when this workflow finishes deploying Pages. Already-downloaded local copies are not overwritten; listeners add the new snapshot explicitly if they want the new episodes.`,
     `To retry later, remove \`${APPROVED_LABEL}\` and add it again.`,
@@ -89,7 +94,22 @@ export async function downloadPackage(url, { token = "", limit = SHARE_LIMIT, fe
     if (!response.ok) throw Error(`Package download failed (${response.status}) for ${redactUrl(current)}.`);
     const declared = Number(response.headers.get("content-length") || 0);
     if (declared > limit) throw Error("Package exceeds 100MB.");
-    const buffer = new Uint8Array(await response.arrayBuffer());
+    // Enforce the bound while streaming too, including missing/false headers.
+    let buffer;
+    if (response.body?.getReader) {
+      const reader = response.body.getReader(), chunks = []; let size = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read(); if (done) break;
+          size += value.byteLength;
+          if (size > limit) throw Error("Package exceeds 100MB.");
+          chunks.push(value);
+        }
+      } catch (e) { await reader.cancel().catch(() => {}); throw e; }
+      finally { reader.releaseLock(); }
+      buffer = new Uint8Array(size); let offset = 0;
+      for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.length; }
+    } else buffer = new Uint8Array(await response.arrayBuffer());
     if (buffer.byteLength < 44 || buffer.byteLength > limit) throw Error("Downloaded package is empty or exceeds 100MB.");
     return buffer;
   }
@@ -139,8 +159,13 @@ export async function listApprovedSubmission({
   const body = issueBody == null
     ? (await githubJson(`/repos/${owner}/${repo}/issues/${number}`, { token, fetchImpl })).body
     : issueBody;
-  const packageUrl = extractPackageUrl(body);
-  const bytes = await downloadPackage(packageUrl, { token, fetchImpl });
+  const packageUrls = extractPackageUrls(body), uploads = [];
+  let remaining = SHARE_LIMIT + MAX_PARTS * 4096;
+  for (const url of packageUrls) {
+    const upload = await downloadPackage(url, { token, fetchImpl, limit: Math.min(SHARE_LIMIT, remaining) });
+    uploads.push(upload); remaining -= upload.byteLength;
+  }
+  const bytes = await assembleSubmissionFiles(uploads);
   const { manifest } = await decodeChannel(bytes.buffer);
 
   const dir = await mkdtemp(join(tmpdir(), "diyfm-list-"));
@@ -162,7 +187,7 @@ export async function listApprovedSubmission({
       episodes,
       channel: manifest.channel,
       attribution: manifest.attribution,
-      packageUrl: redactUrl(packageUrl),
+      packageUrl: packageUrls.map(redactUrl).join(" , "),
       issueNumber: number,
     };
   } finally {

@@ -1,3 +1,5 @@
+
+
 # DIYFM 验证记录
 
 ## v2.6.1：导入栏目续作设定（2026-11-27）
@@ -293,3 +295,12 @@ Firefox / Safari 独立系统浏览器、长期容量和真实 Google Key 成功
 - [GitHub Release v2.5.0](https://github.com/jayson-sheyue/DIYFM/releases/tag/v2.5.0) contains the signed APK, Universal DMG/ZIP and `SHA256SUMS.txt`, built from `050d81988976` on `main`. Source push deployed Pages successfully (Actions run `45320408841`).
 - APK SHA-256: `6fedc111e667cb2c55ee589514b2aacb6dd0888c3eb46dab58b145fbdead4de2`. DMG: `e3ffe76452cfa4eefa324f42c782816ad18e3d0d0ac497079ba9008d31c4fbac`. ZIP: `6528c792dffc3c61a59930b89a7014511debb2ee27575cabd59e301bec1a1157`. Source/staged publish payload secret scans passed; private signing material and build intermediates were not included in publish payloads.
 - The public Mac DMG was re-downloaded with the exact verified SHA-256, then installed to `/Applications/DIYFM.app` after the user normally quit 2.4.9. The old program bundle was archived separately; user data directories were not copied, changed or deleted by the installer. The running installed process path, version `2.5.0`, revision `050d81988976`, strict signature and complete equality to the public DMG payload were verified, and its stable `127.0.0.1:24618` service returned 2.5.0 resources. This establishes package/source/startup alignment; it is not a new Mac GUI click-through or a count-by-count inspection of the user library.
+
+## ZIP submission attachments (2026-12-01, local validation)
+
+- GitHub's 25 MB per-attachment limit is handled by **Share channel → Save submission attachments**. Packages split into at most five ZIP envelopes below 24,000,000 bytes; the complete channel format retains its 50-episode / 100 MiB limits and original WAV bytes.
+- `npm test`: 140 tests passed, including four 150-second synthetic WAV episodes (28,802,641 bytes), export into two attachments, out-of-order download/reassembly, exact original archive SHA-256, one catalog entry with all four episodes, and unchanged catalog after a missing-part failure. Tests also cover duplicate/mixed/damaged parts, per-part and complete-package checksums, invalid counts/indices, attachment size and URL deduplication.
+- `npm run build`: passed. The existing catalog still validates. Three-language sharing hints, submission form and README usage were updated.
+- Real browser check on a localhost synthetic-data harness: opened the share form, prepared two attachments, cancelled/retried a save, downloaded both files (23,000,626 and 5,803,132 bytes), displayed a simulated save failure with retry controls, closed/reopened the dialog, and downloaded the normal complete ZIP. Checked the attachments dialog at desktop and 390 px widths. No external submission or cloud generation was made.
+- `node scripts/submission-parts.mjs join` restored the browser-downloaded attachments in reverse order into a complete, validated four-episode ZIP. Curators can use this command to listen before applying the approval label; `split` also supports existing complete channel ZIPs. Existing output files are not overwritten.
+- Website deployment, GitHub attachment upload / hosted Action execution, and rebuilt native Mac/Android installation have not been performed in this local validation.
