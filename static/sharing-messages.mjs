@@ -1,4 +1,12 @@
 export const SHARING_MESSAGES = {
+  "保存投稿 ZIP": {"en": "Save submission ZIP", "ja": "投稿用ZIPを保存", "zh-CN": "保存投稿 ZIP"},
+  "保存原音分享包": {"en": "Save original-audio package", "ja": "元音声の共有パッケージを保存", "zh-CN": "保存原音分享包"},
+  "正在压缩投稿音频…": {"en": "Compressing submission audio…", "ja": "投稿用の音声を圧縮中…", "zh-CN": "正在压缩投稿音频…"},
+  "投稿会自动压缩音频为一个 ZIP，本地原音频保留。只需上传这一个文件；压缩包需 DIYFM 2.6.3 或更新版本读取。": {"en": "Submission audio is compressed into one ZIP. Your local original stays intact. Upload just this file; compressed packages require DIYFM 2.6.3 or later.", "ja": "投稿用の音声を一つのZIPに圧縮し、端末の元音声は保持します。このファイルだけを添付してください。圧縮パッケージの読み込みにはDIYFM 2.6.3以降が必要です。", "zh-CN": "投稿会自动压缩音频为一个 ZIP，本地原音频保留。只需上传这一个文件；压缩包需 DIYFM 2.6.3 或更新版本读取。"},
+  "取消准备": {"en": "Cancel preparation", "ja": "準備をキャンセル", "zh-CN": "取消准备"},
+  "准备已取消，本地原音频仍保留。": {"en": "Preparation cancelled. Your local original audio is safe.", "ja": "準備をキャンセルしました。端末の元音声は保持されています。", "zh-CN": "准备已取消，本地原音频仍保留。"},
+  "压缩后仍超过投稿上限，请减少所选成片。本地原音频仍保留。": {"en": "The compressed ZIP still exceeds the attachment limit. Select fewer episodes. Your local originals are safe.", "ja": "圧縮後も添付上限を超えています。選択する完成話を減らしてください。端末の元音声は保持されています。", "zh-CN": "压缩后仍超过投稿上限，请减少所选成片。本地原音频仍保留。"},
+  "投稿只需一个文件：在「分享频道」选择「保存投稿 ZIP」，自动压缩后上传即可。": {"en": "Submit one file: choose Save submission ZIP in Share channel, then attach the compressed ZIP.", "ja": "投稿は一つのファイルだけ：「チャンネルを共有」で「投稿用ZIPを保存」を選び、圧縮ZIPを添付してください。", "zh-CN": "投稿只需一个文件：在「分享频道」选择「保存投稿 ZIP」，自动压缩后上传即可。"},
   "保存投稿附件": {"en":"Save submission attachments","ja":"投稿用の添付ファイルを保存","zh-CN":"保存投稿附件"},
   "准备投稿附件": {"en":"Prepare submission attachments","ja":"投稿用の添付ファイルを準備","zh-CN":"准备投稿附件"},
   "保存文件": {"en":"Save file","ja":"ファイルを保存","zh-CN":"保存文件"},

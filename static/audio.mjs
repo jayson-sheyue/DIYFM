@@ -196,12 +196,16 @@ export function mixPCM(voice, music) {
 export function encodeMP3(
   pcm,
   {
+    bitrate = 128,
+    signal,
     workerFactory = () =>
-      new Worker(new URL("./mp3-worker.js?v=2.1.2", import.meta.url)),
+      new Worker(new URL("./mp3-worker.js?v=2.6.3", import.meta.url)),
     loadEncoder = () => import("./vendor/lame-encoder.mjs?v=1.2.1"),
     yieldToPage = () => new Promise((resolve) => setTimeout(resolve, 0)),
   } = {},
 ) {
+  if (![64, 80, 96, 128].includes(bitrate)) return Promise.reject(new Error("MP3 bitrate is unsupported."));
+  if (signal?.aborted) return Promise.reject(new DOMException("Cancelled", "AbortError"));
   return new Promise((resolve, reject) => {
     let worker,
       startup,
@@ -218,6 +222,7 @@ export function encodeMP3(
       if (phase === "done") return;
       phase = "done";
       clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
       stopWorker();
       failure ? reject(failure) : resolve(blob);
     };
@@ -225,6 +230,8 @@ export function encodeMP3(
       () => finish(new Error("MP3 编码超时，请重试，原音频仍保留。")),
       180000,
     );
+    const abort = () => finish(new DOMException("Cancelled", "AbortError"));
+    signal?.addEventListener("abort", abort, { once: true });
     const fallback = async () => {
       if (phase !== "worker") return;
       phase = "fallback";
@@ -232,7 +239,7 @@ export function encodeMP3(
       try {
         const { default: lame } = await loadEncoder();
         if (phase === "done") return;
-        const encoder = new lame.Mp3Encoder(1, RATE, 128),
+        const encoder = new lame.Mp3Encoder(1, RATE, bitrate),
           chunks = [];
         // Small batches keep navigation responsive and avoid a second full-size PCM buffer.
         for (let offset = 0; offset < pcm.length; offset += 1152) {
@@ -267,7 +274,7 @@ export function encodeMP3(
           clearTimeout(startup);
           try {
             // Preserve the input for fallback if the Worker fails after startup.
-            worker.postMessage({ pcm, rate: RATE });
+            worker.postMessage({ pcm, rate: RATE, bitrate });
           } catch {
             void fallback();
           }

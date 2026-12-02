@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { encodeMP3, RATE } from "../static/audio.mjs";
+import { mp3Info } from "../static/mp3-info.mjs";
 const tone = () =>
   Float32Array.from(
     { length: RATE },
@@ -30,6 +31,17 @@ const workerHarness = () => {
   };
   return { worker, stopped: () => terminated, sent: () => sent };
 };
+test("compact bitrates reach the Worker and real fallback, and cancellation terminates pending encoding", async () => {
+  const h = workerHarness(), controller = new AbortController();
+  const pending = encodeMP3(tone(), { bitrate: 80, signal: controller.signal, workerFactory: () => h.worker });
+  h.worker.onmessage({ data: { ready: true } });
+  assert.equal(h.sent().bitrate, 80);
+  controller.abort(); await assert.rejects(pending, { name: "AbortError" });
+  assert.equal(h.stopped(), 1);
+  const blob = await encodeMP3(tone(), { bitrate: 64, workerFactory() { throw Error("Use fallback"); } });
+  assert.ok(mp3Info(new Uint8Array(await blob.arrayBuffer())));
+  assert.ok(blob.size < 9000);
+});
 test("Worker startup errors and late callbacks fall back once and yield between encoding batches", async () => {
   const h = workerHarness();
   let loads = 0,

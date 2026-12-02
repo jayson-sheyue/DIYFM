@@ -10,6 +10,8 @@
 
 *Screenshots show the 2.5.0 web edition using public samples. The interface supports English, Japanese and Chinese; listening language is a separate choice. [Release notes](https://github.com/jayson-sheyue/DIYFM/releases).*
 
+Version **2.6.3** simplifies Discover submissions to **one ZIP**. **Share channel → Save submission ZIP** automatically compresses a listening copy, keeps local original audio intact, and saves one attachment under 25MB. No volume management or external hosting is needed. Compressed ZIPs require 2.6.3+; original-audio WAV packages remain available and compatible with older clients.
+
 Version **2.6.2** adds **Save submission attachments**: large channel packages split into ZIPs under 25MB. Save every part and attach them to one Discover submission; review tooling restores one complete channel without external hosting or audio re-encoding. Limits remain 50 episodes / 100 MiB.
 
 Version **2.6.1** fixes continuing an imported ZIP channel: if its production theme is missing, **Make next episode** opens a one-time series setup. Save the theme and preferences without a key or model call, then make a new episode. Existing episodes and credits are preserved; complete backups retain their existing locked setup.
@@ -87,7 +89,7 @@ AI-generated fictional letters and synthesized voices are intended for casual li
 
 Use a **channel package** for public sharing: a whole-library backup can contain private wishes and production material. Neither file exports your API key. Discover snapshots already on your device do not auto-update. Optional **Submit your channel** opens a public GitHub form and requires a GitHub account. [Sharing, credits and catalog guide](docs/sharing.md).
 
-For large submissions, use **Share channel → Save submission attachments**, save each ZIP under 25MB, and attach every part to the same issue. Review tooling restores one channel without external hosting. Overall limits remain 50 episodes / 100 MiB; ordinary channel ZIP imports are unchanged.
+For Discover submissions, choose **Share channel → Save submission ZIP** and attach the single compressed file. Local originals stay intact. Limits remain 50 episodes / 100 MiB; v2 compressed packages require DIYFM 2.6.3+, while ordinary v1 WAV imports stay compatible.
 
 ## Install on Mac or Android
 

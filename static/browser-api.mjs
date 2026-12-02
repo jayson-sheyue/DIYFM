@@ -1,7 +1,7 @@
-import { i18n } from "./i18n.mjs?v=2.6.2";
+import { i18n } from "./i18n.mjs?v=2.6.3";
 import { Library } from "./library.mjs";
 import { PRESETS } from "./presets.mjs";
-import { musicInput, musicSpec, normalizeMusicKeywords, polishMusic, MUSIC_PROMPT_VERSION } from "./music.mjs?v=2.6.2";
+import { musicInput, musicSpec, normalizeMusicKeywords, polishMusic, MUSIC_PROMPT_VERSION } from "./music.mjs?v=2.6.3";
 import {
   DEFAULT_MODELS,
   MODEL_PRESETS,
@@ -11,9 +11,9 @@ import {
   googleRequest,
   speech,
   music,
-} from "./gemini.mjs?v=2.6.2";
-import { generate, speechTurns } from "./harness.mjs?v=2.6.2";
-import { validTurnTiming } from "./transcript.mjs?v=2.6.2";
+} from "./gemini.mjs?v=2.6.3";
+import { generate, speechTurns } from "./harness.mjs?v=2.6.3";
+import { validTurnTiming } from "./transcript.mjs?v=2.6.3";
 import {
   RATE,
   partsBlob,
@@ -25,9 +25,9 @@ import {
   wavBlob,
   base64Bytes,
   encodeMP3,
-} from "./audio.mjs?v=2.6.2";
+} from "./audio.mjs?v=2.6.3";
 import { zipSync, unzipSync, strToU8, strFromU8 } from "./vendor/fflate.mjs";
-import { encodeChannel, decodeChannel, isChannelPackage, provenance, parseCatalog, readBounded, sha256, SHARE_LIMIT, CATALOG_URL } from "./sharing.mjs?v=2.6.2";
+import { encodeChannel, decodeChannel, channelAudioBlob, isChannelPackage, provenance, parseCatalog, readBounded, sha256, SHARE_LIMIT, CATALOG_URL } from "./sharing.mjs?v=2.6.3";
 const uuid = () => crypto.randomUUID(),
   now = () => new Date().toISOString();
 const error = (message, status = 400) =>
@@ -144,6 +144,7 @@ export function createBrowserAPI({
   synthesize = speech,
   makeMusic = music,
   mp3 = encodeMP3,
+  decodeAudio = blobPCM,
   locks = globalThis.navigator?.locks,
   legacy = false,
   catalogURL = CATALOG_URL,
@@ -352,7 +353,7 @@ export function createBrowserAPI({
               checkpoint,
               resume || {},
               (s, p, o) =>
-                import("./gemini.mjs?v=2.6.2").then((m) =>
+                import("./gemini.mjs?v=2.6.3").then((m) =>
                   m.textResult(s, p, { ...o, request: cloud }),
                 ),
             );
@@ -771,7 +772,7 @@ export function createBrowserAPI({
     }
     return { imports, puts, count };
   }
-  function buildChannelShow(decoded, timestamp = now()) {
+  async function buildChannelShow(decoded, timestamp = now()) {
     const { manifest, contentId } = decoded;
     const origin = { ...manifest.attribution, channel_id: manifest.channel.id, content_id: contentId };
     const show = {
@@ -786,7 +787,7 @@ export function createBrowserAPI({
       const id = "ep_" + uuid().replaceAll("-", ""), ep = cleanImportedEpisode({ ...item, status: "ready" }, id, show);
       ep.provenance = item.origin || manifest.channel.origin || origin;
       show.episodes.push(ep);
-      puts.push(["audio:" + id, new Blob([decoded.files[item.audio.path]], { type: "audio/wav" })]);
+      puts.push(["audio:" + id, await channelAudioBlob(decoded, item, decodeAudio)]);
     }
     return { show, puts, contentId };
   }
@@ -826,7 +827,7 @@ export function createBrowserAPI({
     let stage, preview;
     if (isChannelPackage(buffer)) {
       const decoded = await decodeChannel(buffer), { manifest } = decoded;
-      const { show, puts, contentId } = buildChannelShow(decoded);
+      const { show, puts, contentId } = await buildChannelShow(decoded);
       const existing = (await list()).find(s => s.provenance?.content_id === contentId);
       const prior = (await list()).some(s => s.provenance?.channel_id === manifest.channel.id);
       stage = { imports: [show], puts, count: show.episodes.length, contentId };
@@ -854,7 +855,7 @@ export function createBrowserAPI({
     await ready;
     const show = (await list()).find(s => s.id === id);
     if (!show) throw error("频道不存在。", 404);
-    return encodeChannel(show, options, id => library.get("audio:" + id));
+    return encodeChannel(show, options, id => library.get("audio:" + id), { mp3Encoder: mp3 });
   }
   async function catalog() {
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 20000);
@@ -922,7 +923,9 @@ export function createBrowserAPI({
         if (pageController.signal.aborted) throw error("暂时无法载入样例，请重试。");
         const ep = decoded.manifest.episodes[0];
         const id = `featured_${language}`;
-        const url = URL.createObjectURL(new Blob([decoded.files[ep.audio.path]], { type: "audio/wav" }));
+        const audio = await channelAudioBlob(decoded, ep, decodeAudio);
+        if (pageController.signal.aborted) throw error("暂时无法载入样例，请重试。");
+        const url = URL.createObjectURL(audio);
         urls.set(id, url);
         return { ...ep, id, url, language, difficulty: entry.difficulty };
       } finally {
@@ -954,7 +957,7 @@ export function createBrowserAPI({
         if (bytes.byteLength !== entry.bytes || (await sha256(bytes)) !== entry.sha256) throw error("目录文件校验失败，未导入任何节目。");
         const decoded = await decodeChannel(bytes);
         if (!matchesCatalogEntry(decoded.manifest, entry)) throw error("目录资料与分享包不一致，未导入任何节目。");
-        const { show, puts } = buildChannelShow(decoded, new Date(baseTime - i * 1000).toISOString());
+        const { show, puts } = await buildChannelShow(decoded, new Date(baseTime - i * 1000).toISOString());
         stagedShows.push(show);
         stagedPuts.push(...puts);
       }

@@ -1,7 +1,7 @@
 // Transport envelopes for GitHub's per-attachment limit. The channel ZIP itself
 // stays byte-for-byte compatible with existing DIYFM readers.
 import { zipSync, unzipSync, strToU8, strFromU8 } from "./vendor/fflate.mjs";
-import { SHARE_LIMIT, sha256 } from "./sharing.mjs?v=2.6.2";
+import { SHARE_LIMIT, sha256 } from "./sharing.mjs?v=2.6.3";
 
 export const ATTACHMENT_LIMIT = 24_000_000;
 export const PART_BYTES = 23_000_000;

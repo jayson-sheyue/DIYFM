@@ -1,8 +1,10 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from "./vendor/fflate.mjs";
-import { readWav } from "./audio.mjs?v=2.6.2";
-import { validTurnTiming } from "./transcript.mjs?v=2.6.2";
+import { readWav, resample, wavBlob, blobPCM, encodeMP3, RATE } from "./audio.mjs?v=2.6.3";
+import { mp3Info } from "./mp3-info.mjs?v=2.6.3";
+import { validTurnTiming } from "./transcript.mjs?v=2.6.3";
 
 export const SHARE_LIMIT = 100 * 1024 * 1024;
+export const SUBMISSION_LIMIT = 24_000_000;
 export const CATALOG_URL = "https://jayson-sheyue.github.io/DIYFM/catalog/index.json";
 const fail = (key) => { throw new Error(key); };
 const object = (value) => value && typeof value === "object" && !Array.isArray(value);
@@ -59,15 +61,15 @@ function channel(value) {
     description: text(value.description || "", 1200), ...(value.origin ? { origin: provenance(value.origin) } : {}) };
 }
 function normalize(manifest) {
-  if (!object(manifest) || manifest.format !== "diyfm-channel" || manifest.version !== 1) fail("不支持这个分享包版本，请更新 DIYFM。");
+  if (!object(manifest) || manifest.format !== "diyfm-channel" || ![1, 2].includes(manifest.version)) fail("不支持这个分享包版本，请更新 DIYFM。");
   if (!Array.isArray(manifest.episodes) || !manifest.episodes.length || manifest.episodes.length > 50) fail("请选择 1 至 50 集完整成片。");
   const ids = new Set();
-  return { format: "diyfm-channel", version: 1, channel: channel(manifest.channel), attribution: attribution(manifest.attribution),
+  return { format: "diyfm-channel", version: manifest.version, channel: channel(manifest.channel), attribution: attribution(manifest.attribution),
     episodes: manifest.episodes.map(ep => {
       if (!object(ep) || !object(ep.audio) || !id(ep.id) || ids.has(ep.id)) fail("分享包含重复或无效的节目。");
       ids.add(ep.id);
       const a = ep.audio;
-      if (a.path !== `audio/${ep.id}.wav` || !hash(a.sha256) || !Number.isSafeInteger(a.bytes) || a.bytes < 44 || a.bytes > SHARE_LIMIT) fail("分享包的音频信息无效。");
+      if (a.path !== `audio/${ep.id}.${manifest.version === 2 ? "mp3" : "wav"}` || !hash(a.sha256) || !Number.isSafeInteger(a.bytes) || a.bytes < 44 || a.bytes > SHARE_LIMIT) fail("分享包的音频信息无效。");
       return publicEpisode(ep, { path: a.path, bytes: a.bytes, sha256: a.sha256 });
     }) };
 }
@@ -79,7 +81,7 @@ function archive(buffer, onlyManifest = false) {
     return unzipSync(new Uint8Array(buffer), { filter(entry) {
       if (++count > 5000) fail("分享包的资料格式无效。");
       if (onlyManifest && entry.name !== "channel.json") return false;
-      if (names.has(entry.name) || (!onlyManifest && !/^(?:channel\.json|audio\/[A-Za-z0-9_-]{1,90}\.wav)$/.test(entry.name))) fail("分享包含重复文件或不支持的路径。");
+      if (names.has(entry.name) || (!onlyManifest && !/^(?:channel\.json|audio\/[A-Za-z0-9_-]{1,90}\.(?:wav|mp3))$/.test(entry.name))) fail("分享包含重复文件或不支持的路径。");
       names.add(entry.name); size += entry.originalSize;
       if (entry.originalSize < 0 || size > (onlyManifest ? 1024 * 1024 : SHARE_LIMIT) || (entry.name === "channel.json" && entry.originalSize > 1024 * 1024)) fail("分享包过大，请将选定成片控制在 100MB 内。");
       return true;
@@ -88,7 +90,9 @@ function archive(buffer, onlyManifest = false) {
 }
 export function isChannelPackage(buffer) { return !!archive(buffer, true)["channel.json"]; }
 
-export async function encodeChannel(show, { author, source_url = "", license, description = "", episodeIds }, readAudio) {
+export async function encodeChannel(show, options, readAudio, { mp3Encoder = encodeMP3 } = {}) {
+  if (options.submission) return encodeSubmission(show, options, readAudio, mp3Encoder);
+  const { author, source_url = "", license, description = "", episodeIds } = options;
   const selected = new Set(episodeIds || []);
   if (!selected.size || selected.size > 50) fail("请选择 1 至 50 集完整成片。");
   const episodes = (show.episodes || []).filter(ep => selected.has(ep.id) && ep.status === "ready");
@@ -117,26 +121,95 @@ export async function encodeChannel(show, { author, source_url = "", license, de
   return new Blob([bytes], { type: "application/zip" });
 }
 
+async function encodeSubmission(show, { author, source_url = "", license, description = "", episodeIds, onProgress, signal }, readAudio, mp3Encoder) {
+  const check = () => { if (signal?.aborted) throw new DOMException("Cancelled", "AbortError"); };
+  const selected = new Set(episodeIds || []);
+  if (!selected.size || selected.size > 50) fail("请选择 1 至 50 集完整成片。");
+  const episodes = (show.episodes || []).filter(ep => selected.has(ep.id) && ep.status === "ready");
+  if (episodes.length !== selected.size) fail("所选成片已发生变化，请重新选择。");
+  const base = { format: "diyfm-channel", version: 2,
+    channel: channel({ ...show, description, origin: show.provenance }), attribution: attribution({ author, source_url, license }) };
+  // Keep immutable Blob references, not a second full uncompressed ZIP. Never write
+  // the encoded copies to the local library or replace its master audio.
+  const originals = new Map(); let sourceBytes = 0;
+  for (const ep of episodes) {
+    check(); const blob = await readAudio(ep.id); check();
+    if (!(blob instanceof Blob)) fail("成片音频缺失，无法分享。原频道仍保留。");
+    sourceBytes += blob.size;
+    if (sourceBytes > SHARE_LIMIT) fail("分享包过大，请将选定成片控制在 100MB 内。");
+    originals.set(ep.id, blob);
+  }
+  const durationEstimate = episodes.reduce((n, ep) => n + (Number(ep.duration_seconds) || 0), 0);
+  const rates = [128, 96, 80, 64];
+  const first = rates.findIndex(rate => durationEstimate * rate * 125 + 1024 * 1024 < SUBMISSION_LIMIT);
+  for (const bitrate of rates.slice(first < 0 ? rates.length - 1 : first)) {
+    const files = {}, records = []; let encodedBytes = 0, restoredBytes = 0, overflow = false;
+    for (let i = 0; i < episodes.length; i++) {
+      check(); const ep = episodes[i], decoded = readWav(await originals.get(ep.id).arrayBuffer()); check();
+      if (!decoded?.pcm.length || decoded.rate < 8000 || decoded.rate > 192000) fail("分享包的音频信息无效。");
+      const duration = decoded.pcm.length / decoded.rate;
+      restoredBytes += 44 + Math.round(duration * RATE) * 2;
+      if (restoredBytes > SHARE_LIMIT) fail("分享包过大，请将选定成片控制在 100MB 内。");
+      onProgress?.({ current: i + 1, total: episodes.length });
+      const blob = await mp3Encoder(resample(decoded.pcm, decoded.rate), { bitrate, signal }); check();
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      const info = mp3Info(bytes);
+      if (!info || Math.abs(info.duration - duration) > Math.max(1, duration * .01)) fail("分享包的音频信息无效。");
+      encodedBytes += bytes.length;
+      if (encodedBytes > SUBMISSION_LIMIT) { overflow = true; break; }
+      const path = `audio/${ep.id}.mp3`; files[path] = bytes;
+      records.push(publicEpisode({ ...ep, origin: ep.provenance, duration_seconds: duration }, { path, bytes: bytes.length, sha256: await sha256(bytes) }));
+    }
+    if (overflow) continue;
+    const manifest = normalize({ ...base, episodes: records }), metadata = strToU8(JSON.stringify(manifest));
+    if (metadata.length > 1024 * 1024 || Math.max(sourceBytes, restoredBytes) + metadata.length > SHARE_LIMIT) fail("分享包过大，请将选定成片控制在 100MB 内。");
+    files["channel.json"] = [metadata, { level: 6 }];
+    check(); const bytes = zipSync(files, { level: 0 }); check();
+    if (bytes.length <= SUBMISSION_LIMIT) return new Blob([bytes], { type: "application/zip" });
+  }
+  fail("压缩后仍超过投稿上限，请减少所选成片。本地原音频仍保留。");
+}
+
 export async function decodeChannel(buffer) {
   const files = archive(buffer);
   if (!files["channel.json"]) fail("无法读取分享包，已有节目仍保留。");
   let raw;
   try { raw = JSON.parse(strFromU8(files["channel.json"])); } catch { fail("分享包的资料格式无效。"); }
   const manifest = normalize(raw), referenced = new Set(["channel.json"]);
-  let total = 0;
+  let total = 0, restoredBytes = files["channel.json"].length;
   for (const ep of manifest.episodes) {
     const bytes = files[ep.audio.path];
     if (!bytes || bytes.length !== ep.audio.bytes || await sha256(bytes) !== ep.audio.sha256) fail("分享包音频校验失败，未导入任何节目。");
-    // The v1 format is PCM WAV, matching every existing native player and offline library.
-    const wav = readWav(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-    if (!wav || !wav.pcm.length || wav.rate < 8000 || wav.rate > 192000) fail("分享包的音频信息无效。");
-    const duration = wav.pcm.length / wav.rate;
+    let duration;
+    if (manifest.version === 2) {
+      const info = mp3Info(bytes);
+      if (!info) fail("分享包的音频信息无效。");
+      duration = info.duration;
+      restoredBytes += 44 + Math.round(ep.duration_seconds * RATE) * 2;
+      if (restoredBytes > SHARE_LIMIT) fail("分享包过大，请将选定成片控制在 100MB 内。");
+    } else {
+      const wav = readWav(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+      if (!wav || !wav.pcm.length || wav.rate < 8000 || wav.rate > 192000) fail("分享包的音频信息无效。");
+      duration = wav.pcm.length / wav.rate;
+    }
     if (Math.abs(duration - ep.duration_seconds) > Math.max(1, duration * .01)) fail("分享包的音频信息无效。");
     total += bytes.length; referenced.add(ep.audio.path);
   }
   if (Object.keys(files).some(name => !referenced.has(name)) || total > SHARE_LIMIT) fail("分享包含重复文件或不支持的路径。");
   const contentId = await sha256(strToU8(JSON.stringify(manifest)));
   return { manifest, files, contentId, bytes: buffer.byteLength };
+}
+
+// The saved library and native bridges retain their established PCM WAV contract.
+export async function channelAudioBlob(decoded, ep, decodeAudio = blobPCM) {
+  const bytes = decoded.files[ep.audio.path];
+  if (decoded.manifest.version === 1) return new Blob([bytes], { type: "audio/wav" });
+  const pcm = await decodeAudio(new Blob([bytes], { type: "audio/mpeg" }));
+  const length = Math.round(ep.duration_seconds * RATE);
+  if (!(pcm instanceof Float32Array) || !pcm.length || Math.abs(pcm.length - length) > Math.max(RATE, length * .01)) fail("分享包的音频信息无效。");
+  const trimmed = pcm.length >= length ? pcm.subarray(0, length) : new Float32Array(length);
+  if (pcm.length < length) trimmed.set(pcm);
+  return wavBlob(trimmed);
 }
 
 // The curated catalog is a data-only file on one fixed, audited static origin.

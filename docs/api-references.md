@@ -24,3 +24,7 @@ Gemini 3.1 TTS 通常返回单声道 24kHz、16-bit PCM；程序读取 MIME 中�
 
 
 原生客户端使用的 WebKit / Android WebView / Media3 与系统文件接口、固定版本及官方依据见 [客户端集成说明](clients.md#official-integration-references)。Google 模型端点与鉴权方式不因客户端改变。
+
+## Compact channel submission packages (2.6.3)
+
+MP3 encoding uses the existing self-hosted lamejs 1.2.1 encoder (mono 24 kHz, 128/96/80/64 kbps). Full-frame validation is restricted to this output profile; version 2 manifests and restored WAV budgets are checked before decoding. Import uses the existing browser [decodeAudioData API](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/decodeAudioData) and normalizes back to 24 kHz PCM for the established native bridge. MPEG frame duration/length checks were cross-checked against [FFmpeg's MPEG audio header parser](https://github.com/FFmpeg/FFmpeg/blob/master/libavcodec/mpegaudiodecheader.c). No model request or upload service is used for encoding.

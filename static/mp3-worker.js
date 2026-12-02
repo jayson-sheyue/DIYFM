@@ -2,8 +2,9 @@
 importScripts("./vendor/lame.min.js?v=1.2.1");
 self.onmessage = (event) => {
   try {
-    const { pcm, rate } = event.data,
-      encoder = new lamejs.Mp3Encoder(1, rate, 128),
+    const { pcm, rate, bitrate = 128 } = event.data;
+    if (![64, 80, 96, 128].includes(bitrate)) throw Error("Unsupported bitrate");
+    const encoder = new lamejs.Mp3Encoder(1, rate, bitrate),
       chunks = [];
     const samples = new Int16Array(pcm.length);
     for (let i = 0; i < pcm.length; i++)
