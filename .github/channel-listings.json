@@ -1,0 +1,24 @@
+{
+  "format": "diyfm-channel-listings",
+  "version": 1,
+  "issues": {
+    "2": {
+      "channel_id": "show_008bbed045b347f495b3f91a24d8aa85",
+      "digest": "1c31c52af12f25bc49f0c7013e46d27d97ed5eed5266ab7d674b19a44de48d63",
+      "title": "职场3分钟",
+      "verified_listing_commit": "27ddcb99890c534d372be5daad69bfc1aa4747be"
+    },
+    "4": {
+      "channel_id": "show_ab39233208ff42538dcbc3654b4d6d63",
+      "digest": "411e6fe3d19574ee5c4067d07c5669d7836fc58f84448c069e4e07e89b4f2cc2",
+      "title": "印度小剧场",
+      "verified_listing_commit": "03e8348587399dcbcf67266776ee944c7bb176f3"
+    },
+    "6": {
+      "channel_id": "show_f64bddf1125d46a09045ea391c1de43c",
+      "digest": "c238e954fe7534c86a3e0cb1f8bdc8cf1c44c0ad58db48c36ca9624a48faf569",
+      "title": "激烈的争吵",
+      "verified_listing_commit": "74374f62c45c9f5a315b36189d1868a037823dd5"
+    }
+  }
+}

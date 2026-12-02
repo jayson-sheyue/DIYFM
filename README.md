@@ -89,6 +89,8 @@ AI-generated fictional letters and synthesized voices are intended for casual li
 
 Use a **channel package** for public sharing: a whole-library backup can contain private wishes and production material. Neither file exports your API key. Discover snapshots already on your device do not auto-update. Optional **Submit your channel** opens a public GitHub form and requires a GitHub account. [Sharing, credits and catalog guide](docs/sharing.md).
 
+Maintainers can unlist an approved Discover channel by adding `channel-unlist` to its original submission issue. After deployment, the workflow marks it `channel-unlisted`. Saved listener copies remain available. [Unlisting and re-listing guide](docs/sharing.md#unlist-a-channel-as-a-maintainer).
+
 For Discover submissions, choose **Share channel → Save submission ZIP** and attach the single compressed file. Local originals stay intact. Limits remain 50 episodes / 100 MiB; v2 compressed packages require DIYFM 2.6.3+, while ordinary v1 WAV imports stay compatible.
 
 ## Install on Mac or Android

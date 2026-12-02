@@ -6,8 +6,9 @@ permissions:
   contents: write
   issues: write
 concurrency:
-  group: list-channel-${{ github.event.issue.number }}
+  group: catalog-moderation-main
   cancel-in-progress: false
+  queue: max
 jobs:
   list:
     if: github.event.label.name == 'channel-approved'
@@ -15,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
@@ -33,7 +35,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add static/catalog/index.json static/catalog/packages
+          git add static/catalog/index.json static/catalog/packages .github/channel-listings.json
           if git diff --cached --quiet; then
             echo "Catalog already contained this package; nothing to commit."
           else
@@ -65,6 +67,8 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deployment
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

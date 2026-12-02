@@ -1,0 +1,104 @@
+name: Unlist channel
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Original approved submission issue number
+        required: true
+        type: string
+      dry_run:
+        description: Preview only; do not change the catalog, labels or comments
+        required: true
+        default: true
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: catalog-moderation-main
+  cancel-in-progress: false
+  queue: max
+jobs:
+  unlist:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'channel-unlist'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify moderator and resolve the recorded listing
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          ACTOR: ${{ github.actor }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          UNLIST_RESULT_PATH: ${{ runner.temp }}/unlist-result.json
+        run: node scripts/unlist-submission.mjs
+      - name: Commit catalog on main
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add static/catalog/index.json
+          if git diff --cached --quiet; then
+            echo "Channel already absent; deploying again to finish any interrupted removal."
+          else
+            git commit -m "Unlist channel from issue #${ISSUE_NUMBER}"
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unlist-result
+          path: ${{ runner.temp }}/unlist-result.json
+          if-no-files-found: error
+      # Token pushes do not re-trigger pages.yml. Deploy the audited site in this run.
+      - run: npm run vendor
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+      - run: npm run build
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+        with:
+          path: dist
+  deploy:
+    needs: unlist
+    if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+      issues: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: unlist-result
+      - name: Mark and comment only after successful deployment
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+        run: node scripts/unlist-submission.mjs --comment-success

@@ -62,7 +62,20 @@ Listeners cannot publish to the catalog from inside the application; there is st
    Review `static/catalog/index.json` and `static/catalog/packages/`, then commit and push `main`. The script derives listing metadata from the validated package and names it by its SHA-256. Adding a revised package for the same `channel.id` replaces that channel's catalog listing and removes the previous unreferenced ZIP; existing local listener snapshots are retained. The `channel-approved` Action comments whether the run was a new listing or an update.
 4. After Pages updates, check **Preview** / **Add to library** on the site or a native client. Keep the catalog small and curated to stay within the static host's repository/bandwidth limits.
 
-To unlist a channel, remove its entry from `static/catalog/index.json`, validate and publish. Already-downloaded copies cannot be remotely recalled. Unreferenced old packages can be removed in a separate reviewed change; keep a private archival copy if needed.
+### Unlist a channel as a maintainer
+
+1. Open the **original approved submission issue** and add **`channel-unlist`**. The label sender must have repository **write**, **maintain** or **admin** permission; read/triage is insufficient. No client update is needed.
+2. Wait for [Unlist channel](../.github/workflows/unlist-channel.yml) to succeed. It resolves the channel ID and approved SHA-256 from the committed [listing records](../.github/channel-listings.json), not the issue’s editable title, text or attachments. It removes only that Discover entry, commits `main`, validates/builds the catalog and deploys Pages in the same run.
+3. Only after deployment succeeds does it add `channel-unlisted`, remove `channel-approved` / `channel-listed`, and comment on the issue. Refresh Discover online to see the result. Failed runs do not claim a successful deployment; inspect Actions, correct the problem, then remove/re-add `channel-unlist` to retry. Retrying an already-removed entry can finish an interrupted deployment safely.
+4. **Re-list:** review the package again, remove `channel-unlist`, then add `channel-approved`. Approval records the current ID/digest and clears `channel-unlisted` after deployment. Reusing an issue for a different channel ID is refused; make a new submission instead. An older issue cannot unlist a different, newer package revision—use the latest approved submission for that channel.
+
+Unlisting preserves the ZIP, submission and Git history for recovery. It removes the online Discover listing; it does **not** revoke every existing download URL, delete listeners’ saved copies, or rewrite old clients’ bundled offline catalogs. Removing `channel-approved` alone is not an unlist operation. This change does not select or remove any currently listed channel by itself.
+
+The workflow’s **Run workflow** form also accepts the original issue number. **Preview only** is enabled by default: it checks permission and the recorded target, emits an artifact, and does not edit the catalog, labels or comments or deploy the site. Turning preview off performs the same authorized removal without needing to add the request label.
+
+Listings made before this workflow need a verified mapping: the existing live submissions #2, #4 and #6 were backfilled by checking their original bot commits and matching bot comments. Missing mappings fail without guessing. For a manually listed channel, either verify/backfill `.github/channel-listings.json` in a reviewed commit or remove its exact entry from `static/catalog/index.json`, validate and publish manually. Unreferenced packages may be cleaned separately after review; this workflow keeps them.
+
+Approval, removal and main-branch Pages publication share a queued concurrency group and check out current `main` so independent moderation events do not race catalog commits or deploy older snapshots over newer ones. [GitHub concurrency and queue documentation](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [repository permission endpoint](https://docs.github.com/en/rest/collaborators/collaborators#get-repository-permissions-for-a-user).
 
 ## Format and verification boundaries
 

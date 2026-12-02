@@ -89,6 +89,8 @@
 
 公开分享请使用 **频道包**：整库备份可能包含私人愿望和制作材料。两种导出都不含 API Key。已加入本地的精选快照不会自动更新；可选的 **投稿你的频道** 会打开公开 GitHub 表单，需要 GitHub 账号。详见 [分享、署名与精选指南](docs/sharing.md)。
 
+仓库维护者可在原上架投稿 Issue 添加 `channel-unlist` 下架标签，部署成功后自动标记 `channel-unlisted`。听众已保存的本地副本保留。[下架与重新上架说明](docs/sharing.md#unlist-a-channel-as-a-maintainer)。
+
 精选投稿使用「分享频道 → 保存投稿 ZIP」，自动压缩后只需上传一个文件。本地原音频保留，总计仍限 50 集 / 100 MiB；压缩包需 2.6.3+，原音 WAV 包仍兼容旧版。
 
 ## 安装 Mac 或 Android 客户端

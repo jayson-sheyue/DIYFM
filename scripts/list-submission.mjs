@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { SHARE_LIMIT, decodeChannel } from "../static/sharing.mjs";
 import { addCatalogPackage, validateCatalog } from "./catalog.mjs";
+import { recordApprovedListing, readListingRecords } from "./catalog-records.mjs";
 import { assembleSubmissionFiles, MAX_PARTS } from "../static/submission-parts.mjs";
 
 export const APPROVED_LABEL = "channel-approved";
@@ -31,7 +32,7 @@ export function extractPackageUrls(body) {
 export function extractPackageUrl(body) { return extractPackageUrls(body)[0]; }
 
 export function assertApproverPermission(permission) {
-  if (!WRITE_PERMS.has(permission)) throw Error(`Only repository write access can approve listings (got ${permission || "none"}).`);
+  if (!WRITE_PERMS.has(permission)) throw Error(`Only repository write access can manage Discover listings (got ${permission || "none"}).`);
 }
 
 export function redactUrl(value) {
@@ -116,7 +117,7 @@ export async function downloadPackage(url, { token = "", limit = SHARE_LIMIT, fe
   throw Error("Too many redirects while downloading the package.");
 }
 
-async function githubJson(path, { token, method = "GET", body, fetchImpl = fetch } = {}) {
+export async function githubJson(path, { token, method = "GET", body, fetchImpl = fetch } = {}) {
   const response = await fetchImpl(`https://api.github.com${path}`, {
     method,
     headers: {
@@ -130,7 +131,7 @@ async function githubJson(path, { token, method = "GET", body, fetchImpl = fetch
   });
   const text = await response.text();
   const data = text ? JSON.parse(text) : null;
-  if (!response.ok) throw Error(`GitHub API ${method} ${path} failed (${response.status}): ${data?.message || text}`);
+  if (!response.ok) throw Object.assign(Error(`GitHub API ${method} ${path} failed (${response.status}): ${data?.message || text}`), { status: response.status });
   return data;
 }
 
@@ -145,6 +146,7 @@ export async function listApprovedSubmission({
   validate = validateCatalog,
   issueBody,
   permission,
+  recordsPath = catalogDir ? join(catalogDir, "listing-records.json") : undefined,
 } = {}) {
   if (!token && issueBody == null) throw Error("GITHUB_TOKEN is required.");
   if (!repository || !repository.includes("/")) throw Error("GITHUB_REPOSITORY must look like owner/name.");
@@ -156,9 +158,12 @@ export async function listApprovedSubmission({
   const resolvedPermission = permission || (await githubJson(`/repos/${owner}/${repo}/collaborators/${encodeURIComponent(actor)}/permission`, { token, fetchImpl })).permission;
   assertApproverPermission(resolvedPermission);
 
-  const body = issueBody == null
-    ? (await githubJson(`/repos/${owner}/${repo}/issues/${number}`, { token, fetchImpl })).body
-    : issueBody;
+  const submission = issueBody == null
+    ? await githubJson(`/repos/${owner}/${repo}/issues/${number}`, { token, fetchImpl }) : null;
+  if (submission?.pull_request) throw Error("Target must be a submission issue.");
+  if (submission && (!submission.labels?.some(l => l.name === APPROVED_LABEL) || submission.labels.some(l => l.name === "channel-unlist")))
+    throw Error("Listing is no longer approved or has a pending unlist request. Review the issue labels first.");
+  const body = submission ? submission.body : issueBody;
   const packageUrls = extractPackageUrls(body), uploads = [];
   let remaining = SHARE_LIMIT + MAX_PARTS * 4096;
   for (const url of packageUrls) {
@@ -167,6 +172,9 @@ export async function listApprovedSubmission({
   }
   const bytes = await assembleSubmissionFiles(uploads);
   const { manifest } = await decodeChannel(bytes.buffer);
+  const recorded = (await readListingRecords(recordsPath)).issues[String(number)];
+  if (recorded && recorded.channel_id !== manifest.channel.id)
+    throw Error("This submission is already linked to a different channel. Open a new issue for a different channel id.");
 
   const dir = await mkdtemp(join(tmpdir(), "diyfm-list-"));
   const file = join(dir, "channel.zip");
@@ -180,7 +188,7 @@ export async function listApprovedSubmission({
       ? listed.episodes
       : manifest.episodes.length;
     await validate(catalogDir);
-    return {
+    const result = {
       digest,
       replaced,
       previousDigest,
@@ -190,6 +198,8 @@ export async function listApprovedSubmission({
       packageUrl: packageUrls.map(redactUrl).join(" , "),
       issueNumber: number,
     };
+    await recordApprovedListing(number, result, recordsPath);
+    return result;
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -202,11 +212,12 @@ export async function commentOnIssue({ token, repository, issueNumber, body, fet
 
 export async function ensureIssueLabel({ token, repository, issueNumber, label, fetchImpl = fetch }) {
   const [owner, repo] = repository.split("/");
-  try {
-    await githubJson(`/repos/${owner}/${repo}/issues/${issueNumber}/labels`, { token, method: "POST", body: { labels: [label] }, fetchImpl });
-  } catch (error) {
-    if (!String(error.message).includes("422")) throw error;
-  }
+  return githubJson(`/repos/${owner}/${repo}/issues/${issueNumber}/labels`, { token, method: "POST", body: { labels: [label] }, fetchImpl });
+}
+
+export async function removeIssueLabel({ token, repository, issueNumber, label, fetchImpl = fetch }) {
+  try { await githubJson(`/repos/${repository}/issues/${issueNumber}/labels/${encodeURIComponent(label)}`, { token, method: "DELETE", fetchImpl }); }
+  catch (e) { if (e.status !== 404) throw e; }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
@@ -221,6 +232,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const result = JSON.parse(await readFile(resultPath, "utf8"));
     await commentOnIssue({ token, repository, issueNumber: result.issueNumber || issueNumber, body: successComment(result) });
     await ensureIssueLabel({ token, repository, issueNumber: result.issueNumber || issueNumber, label: LISTED_LABEL });
+    await removeIssueLabel({ token, repository, issueNumber: result.issueNumber || issueNumber, label: "channel-unlisted" });
     process.exit(0);
   }
 
