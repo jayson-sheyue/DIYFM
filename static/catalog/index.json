@@ -3,6 +3,29 @@
   "version": 1,
   "channels": [
     {
+      "id": "show_f64bddf1125d46a09045ea391c1de43c",
+      "title": "激烈的争吵",
+      "language": "en",
+      "difficulty": "basic",
+      "description": "Two hosts play the role of a pair of arguing couples, quarreling fiercely with each other on some trivial family disputes",
+      "origin": {
+        "author": "Jayson",
+        "source_url": "",
+        "license": "All rights reserved",
+        "channel_id": "show_3c916dc174024a108b551f63490603c1",
+        "content_id": "645cd9f314e6e96b2bad1e43574e76476fe573010f9416874ec8827e7728328d"
+      },
+      "attribution": {
+        "author": "jayson",
+        "source_url": "",
+        "license": "All rights reserved"
+      },
+      "episodes": 3,
+      "package": "packages/c238e954fe7534c86a3e0cb1f8bdc8cf1c44c0ad58db48c36ca9624a48faf569.zip",
+      "bytes": 32889861,
+      "sha256": "c238e954fe7534c86a3e0cb1f8bdc8cf1c44c0ad58db48c36ca9624a48faf569"
+    },
+    {
       "id": "show_ab39233208ff42538dcbc3654b4d6d63",
       "title": "印度小剧场",
       "language": "en",
