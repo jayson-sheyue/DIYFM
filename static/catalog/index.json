@@ -16,14 +16,14 @@
         "content_id": "645cd9f314e6e96b2bad1e43574e76476fe573010f9416874ec8827e7728328d"
       },
       "attribution": {
-        "author": "jayson",
+        "author": "Jayson",
         "source_url": "",
         "license": "All rights reserved"
       },
-      "episodes": 3,
-      "package": "packages/c238e954fe7534c86a3e0cb1f8bdc8cf1c44c0ad58db48c36ca9624a48faf569.zip",
-      "bytes": 32889861,
-      "sha256": "c238e954fe7534c86a3e0cb1f8bdc8cf1c44c0ad58db48c36ca9624a48faf569"
+      "episodes": 5,
+      "package": "packages/c3cf419ebb8646227863f34c702a324cbca012c09cbd85e8fdcdfbb42d2552f3.zip",
+      "bytes": 18599434,
+      "sha256": "c3cf419ebb8646227863f34c702a324cbca012c09cbd85e8fdcdfbb42d2552f3"
     },
     {
       "id": "show_ab39233208ff42538dcbc3654b4d6d63",
