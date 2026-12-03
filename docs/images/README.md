@@ -13,3 +13,7 @@ Captured from the DIYFM 2.5.0 web source on 2026-11-24 in an isolated headless b
 | `discover.png` | The bundled public curated catalog |
 
 The rendering environment used separate browser storage and only the repository's public samples. No user profile, private library, real API key or paid model call was used. A temporary scene driver outside the repository selected existing UI controls; it was not added to the application or build.
+
+## 2.7.0 portrait native screenshots
+
+`2.7.0-portrait-library.png` and `2.7.0-portrait-player.png` were captured from the final signed 2.7.0 APK on an isolated Android API 36 ARM64 emulator on 2026-12-03. They show Chinese UI with synthetic channels/test tones created by instrumentation tests, including previous regression fixtures in the library. No private library, key or paid model call was used. These are actual native WebView screenshots, not design mockups.

@@ -6,9 +6,9 @@
 
 **[直接试听：无需账号和 Key](https://jayson-sheyue.github.io/DIYFM/) · [下载 Mac / Android 客户端](https://github.com/jayson-sheyue/DIYFM/releases/latest)**
 
-![DIYFM 2.5.0 中文首页：日语样例、播放按钮与默认展开的台本](docs/images/listen-home-zh.png)
+<p><img src="docs/images/2.7.0-portrait-library.png" width="260" alt="节目库"> <img src="docs/images/2.7.0-portrait-player.png" width="260" alt="全屏播放器"></p>
 
-*配图来自 2.5.0 网页版，使用公开样例。首页展示中文界面，后续操作图使用默认英文界面；可在设置切换中／英／日语。界面语言与收听语言独立。[版本更新说明](https://github.com/jayson-sheyue/DIYFM/releases)。*
+*2.7.0 Android 竖屏实拍：API 36 模拟器，使用虚构栏目与合成测试音。后续设置等操作截图仍为 2.5.0 网页版。*
 
 **2.7.0** 重做竖屏体验：**节目库 → 栏目节目列表 → 单集详情 → 全屏播放器**。支持搜索栏目，播放可收成迷你条，竖屏浏览和切页时成片继续播放；台本、倍速和循环按需打开，制作与管理放在栏目菜单。Android 返回键先关闭当前层级，再离开应用。
 

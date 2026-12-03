@@ -6,9 +6,9 @@
 
 **[Listen now — no account or key](https://jayson-sheyue.github.io/DIYFM/) · [Download Mac / Android](https://github.com/jayson-sheyue/DIYFM/releases/latest)**
 
-![DIYFM 2.5.0 homepage: English sample, Play button and expanded transcript](docs/images/listen-home.png)
+<p><img src="docs/images/2.7.0-portrait-library.png" width="260" alt="Library"> <img src="docs/images/2.7.0-portrait-player.png" width="260" alt="Full-screen player"></p>
 
-*Screenshots show the 2.5.0 web edition using public samples. The interface supports English, Japanese and Chinese; listening language is a separate choice. [Release notes](https://github.com/jayson-sheyue/DIYFM/releases).*
+*2.7.0 Android portrait screens, captured on an API 36 emulator with synthetic channels and test tones. The screenshots below this section show the older 2.5.0 web edition.*
 
 Version **2.7.0** rebuilds the phone experience around **Library → channel episodes → episode details → full-screen player**. Search saved channels, minimize playback to a single compact bar, and keep finished episodes playing while browsing on phone widths. Transcript, speed and repeat controls open when needed; production and management live in channel options. Android Back closes the current layer before leaving the app.
 
