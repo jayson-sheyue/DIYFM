@@ -70,6 +70,7 @@ const themeLabel = (show) =>
   tr(themeById(show?.theme_id)?.label || "栏目主题");
 function icon(name) {
   const paths = {
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
     letter:
       '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 6 9 7 9-7"/>',
     heart:
@@ -120,6 +121,9 @@ const state = {
   deleting: new Set(),
   libraryVersion: 0,
   creating: false,
+  phoneLibrary: true,
+  sampleHome: false,
+  libraryQuery: "",
   featuredLanguage: "en",
   featured: new Map(),
   featuredLoading: new Map(),
@@ -158,6 +162,7 @@ const voiceCache = new Map(),
   voiceEpoch = new Map(),
   voiceForce = new Set(),
   bgmCache = new Map();
+const isPhone = () => window.matchMedia("(max-width:720px)").matches;
 const currentShow = () => state.shows.find((s) => s.id === state.current);
 const generating = (s) =>
   (s?.episodes || []).find((e) => e.status === "generating");
@@ -339,6 +344,7 @@ function stopPlayback() {
   $("player").hidden = true;
   updatePlayButtons();
   updateTranscriptHighlight();
+  listeningUI?.paint();
 }
 function claimPlayback() {
   stopPlayback();
@@ -377,7 +383,9 @@ async function playSource(source, title, token, episodeId = null) {
   $("player").hidden = false;
   $("player-title").textContent = title;
   try {
-    await audio.play();
+    const started = audio.play();
+    listeningUI?.paint();
+    await started;
     if (token === playback.token) updatePlayButtons();
   } catch (e) {
     if (token === playback.token)
@@ -425,6 +433,7 @@ function reconcilePlayback() {
     )
   )
     stopPlayback();
+  listeningUI?.reconcile();
   audio.reconcile?.(
     [...state.featured.values()].map(ep => ep.id).concat(state.shows.flatMap((show) =>
       (show.episodes || [])
@@ -455,8 +464,11 @@ async function advanceEpisode(token, episodeId) {
     return;
   }
   const next = queue[(index + 1) % queue.length];
+  const expanded = !!listeningUI?.isExpanded();
   const nextToken = claimPlayback();
-  await playSource(next.url, next.title, nextToken, next.id);
+  const started = playSource(next.url, next.title, nextToken, next.id);
+  if (expanded) listeningUI?.openPlayer();
+  await started;
 }
 function updatePlayButtons() {
   document.querySelectorAll("[data-play]").forEach((b) => {
@@ -464,7 +476,12 @@ function updatePlayButtons() {
       b.dataset.play === playback.episodeId && !audio.paused
         ? tr("暂停")
         : tr("播放");
+    if (b.classList?.contains?.("episode-row-play")) {
+      b.setAttribute("aria-label", b.textContent);
+      b.closest?.(".episode-row")?.classList.toggle("is-playing", b.dataset.play === playback.episodeId && !audio.paused);
+    }
   });
+  listeningUI?.paint();
 }
 function readerMarkup(id, data) {
   const cues = globalThis.DIYFM_TRANSCRIPT?.transcriptCues(data.script, data.duration_seconds, data.language, data.transcript_timing) || [];
@@ -546,16 +563,17 @@ function renderHome() {
   const language = state.featuredLanguage;
   const ep = state.featured.get(language);
   const failure = state.featuredErrors.get(language);
-  $("studio").innerHTML = `<section class="home-listen">
+  $("studio").innerHTML = `${isPhone() ? `<button type="button" class="linkish phone-editor-back" id="samples-back">‹ ${escapeHtml(tr("返回节目库"))}</button>` : ""}<section class="home-listen">
     <header class="radio-heading"><div><p class="eyebrow">DIYFM · LETTER RADIO</p><h1>${escapeHtml(tr("听一封来信，走进另一种语言。"))}</h1><p class="intro">${escapeHtml(tr("无需账号或 Key，先听一集。"))}</p></div></header>
     <article class="featured-episode"><div class="featured-top"><span class="station-tag">${escapeHtml(tr("先听这一集"))}</span><div class="featured-languages" role="group" aria-label="${escapeHtml(tr("收听语言"))}">${["en", "ja"].map(lang => `<button type="button" class="quiet" data-featured-language="${lang}" aria-pressed="${language === lang}">${escapeHtml(LANG[lang])}</button>`).join("")}</div></div>
     <h2>${escapeHtml(ep?.title || tr("来信语言电台"))}</h2>
     ${ep ? `<p class="featured-summary">${escapeHtml(ep.summary)}</p><p class="hint">${escapeHtml(LANG[language])} · ${escapeHtml(LEVEL[ep.difficulty])} · ${durationLabel(ep.duration_seconds)}</p>` : `<p class="hint" role="status">${escapeHtml(failure || tr("正在载入样例…"))}</p>`}
     <button type="button" class="primary" id="play-featured" ${ep ? `data-play="${ep.id}"` : ""}>${escapeHtml(tr(failure ? "重新载入样例" : "播放样例"))}</button>
     <p class="hint quality-note">${escapeHtml(tr("AI 生成的虚构来信，适合通勤、做家务时轻松练听力。偶尔可能有不自然的表达，不作为考试备考教材。"))}</p>
-    ${ep ? `<details class="transcript" open><summary>${escapeHtml(tr("台本"))}</summary>${readerMarkup(ep.id, ep)}</details>` : ""}</article>
+    ${ep ? `<details class="transcript" ${isPhone() ? "" : "open"}><summary>${escapeHtml(tr("台本"))}</summary>${readerMarkup(ep.id, ep)}</details>` : ""}</article>
     <div class="home-create"><p>${escapeHtml(tr("想听自己的主题？开设一个栏目。"))}</p><button type="button" class="quiet" id="home-create">${escapeHtml(tr("开设自己的栏目"))}</button><p class="hint">${escapeHtml(tr("制作节目需要自己的 Gemini API Key，调用可能产生费用。"))}</p></div>
     </section>`;
+  if ($("samples-back")) $("samples-back").onclick = openPhoneLibrary;
   $("home-create").onclick = () => { state.creating = true; openShow(null); };
   document.querySelectorAll("[data-featured-language]").forEach(button => {
     button.onclick = () => {
@@ -599,9 +617,139 @@ audio.addEventListener("error", () => {
   if (audio.hasAttribute("src"))
     notice(tr("音频暂时无法播放，请检查文件或网络后重试。"));
 });
+const listeningTools = globalThis.DIYFM_LISTENING;
+const findListeningEpisode = id => {
+  for (const show of state.shows) { const ep = show.episodes?.find(e => e.id === id); if (ep) return { show, ep }; }
+  for (const ep of state.featured.values()) if (ep.id === id) return { show: null, ep };
+  return null;
+};
+async function listeningTranscript(id) {
+  const sample = [...state.featured.values()].find(ep => ep.id === id);
+  if (sample) return sample;
+  if (!state.transcripts.has(id)) state.transcripts.set(id, api(`/api/episodes/${id}/transcript`).catch(e => { state.transcripts.delete(id); throw e; }));
+  return state.transcripts.get(id);
+}
+function seekListening(time) {
+  const duration = Number(audio.duration);
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  const target = Math.max(0, Math.min(duration, Number(time) || 0));
+  if (audio.seek) audio.seek(target).catch(e => notice(e.message));
+  else audio.currentTime = target;
+  listeningUI?.paint();
+}
+async function playListeningEpisode(id, expand = false) {
+  expand = expand || !!listeningUI?.isExpanded();
+  const found = findListeningEpisode(id); if (!found || !found.ep.url) return;
+  if (playback.episodeId === id) {
+    if (audio.paused) audio.play().catch(e => notice(e.message));
+    else if (!expand) audio.pause();
+    if (expand) listeningUI?.openPlayer();
+    return;
+  }
+  const token = claimPlayback(), started = playSource(found.ep.url, found.ep.title, token, id);
+  if (expand) listeningUI?.openPlayer();
+  await started;
+}
+const listeningUI = listeningTools?.createListeningUI({
+  document, tr, h: escapeHtml, icon, audio, getPlayback: () => playback, findEpisode: findListeningEpisode,
+  loadTranscript: listeningTranscript, readerMarkup, bindReaders, renderEpisodeTranscript: loadTranscript, creditMarkup: sourceCredit, onPlay: playListeningEpisode,
+  onSeek: seekListening,
+  onNeighbour: direction => {
+    const ep = listeningTools.queueNeighbour(state.shows, playback.episodeId, direction);
+    if (ep) playListeningEpisode(ep.id);
+  },
+  onDownload: downloadMp3, onDelete: deleteEpisode, onError: message => notice(message),
+  onMode: setPlaybackMode, getMode: () => state.playbackMode,
+  getSpeed: () => $("playback-speed").value,
+  onSpeed: value => { $("playback-speed").value = value; audio.playbackRate = Number(value); },
+});
+function openKeySettings() {
+  if ($("key-settings-group")) $("key-settings-group").open = true;
+  $("api-key").focus?.();
+}
+function phonePageChrome(page) {
+  document.body.dataset.phonePage = page;
+  if ($("phone-header-title")) $("phone-header-title").textContent = tr({ channel: "栏目", create: "栏目设定", samples: "收听样例", library: "节目库" }[page] || "");
+}
+function openPhoneLibrary() {
+  captureDraft();
+  if (!playback.episodeId) stopPlayback();
+  listeningUI?.closeDetail();
+  state.creating = false; state.phoneLibrary = true; state.sampleHome = false; state.tab = "listen"; state.view = "studio"; state.notice = null;
+  showView(); renderStudio(); $("studio").scrollTop = 0;
+}
+function paintLibraryRows() {
+  const mount = $("library-channels"); if (!mount || !listeningTools) return;
+  if ($("library-count")) $("library-count").textContent = String(state.shows.length);
+  mount.innerHTML = listeningTools.libraryCards(state.shows, { h: escapeHtml, tr, icon, generating, query: state.libraryQuery });
+  mount.querySelectorAll("[data-library-channel]").forEach(b => b.onclick = () => openShow(b.dataset.libraryChannel));
+  mount.querySelectorAll("[data-library-discover]").forEach(b => b.onclick = () => setView("resources"));
+}
+function renderPhoneLibrary() {
+  phonePageChrome("library");
+  $("studio").innerHTML = `<section class="phone-library"><header class="library-heading"><div><p class="eyebrow">DIYFM · LETTER RADIO</p><h1>${escapeHtml(tr("节目库"))}</h1></div><button type="button" class="library-create icon-button" id="library-create" aria-label="${escapeHtml(tr("开设栏目"))}"><span aria-hidden="true">＋</span></button></header><label class="library-search"><span class="sr-only">${escapeHtml(tr("搜索栏目"))}</span>${icon("search")}<input type="search" id="library-search" value="${escapeHtml(state.libraryQuery)}" placeholder="${escapeHtml(tr("搜索栏目"))}" autocomplete="off"></label><div class="library-section-heading"><h2>${escapeHtml(tr("我的栏目"))}</h2><span id="library-count">${state.shows.length}</span></div><div id="library-channels"></div><button type="button" class="library-samples" id="library-samples"><span>${icon("headphones")}${escapeHtml(tr("先听一封样例来信"))}</span><span aria-hidden="true">›</span></button></section>`;
+  $("library-create").onclick = () => $("new-channel").click();
+  $("library-search").oninput = e => { state.libraryQuery = e.target.value; paintLibraryRows(); };
+  $("library-samples").onclick = () => {
+    state.current = null; state.phoneLibrary = false; state.sampleHome = true;
+    phonePageChrome("samples"); renderHome();
+  };
+  paintLibraryRows();
+}
+function renderPhoneShow(show) {
+  phonePageChrome("channel");
+  const ready = (show.episodes || []).filter(ep => ep.status === "ready"), first = ready[0];
+  $("studio").innerHTML = `<section class="phone-channel-page"><header class="phone-channel-hero">${listeningTools.artwork(show, { h: escapeHtml, icon })}<div class="phone-channel-copy"><p>${escapeHtml(LANG[show.language])} · ${escapeHtml(LEVEL[show.difficulty])}</p><h1>${escapeHtml(show.title)}</h1><span>${trText`${ready.length} 集可听`}</span></div><details class="channel-menu phone-channel-menu"><summary aria-label="${escapeHtml(tr("频道管理"))}"><span aria-hidden="true">···</span></summary><div class="channel-menu-items"><button type="button" id="make-next">${icon("spark")}${escapeHtml(tr("制作新一期"))}</button><button type="button" data-tab="compose">${escapeHtml(tr("栏目设定"))}</button><button type="button" data-tab="voice">${escapeHtml(tr("声音与底乐"))}</button><button type="button" id="share-channel" ${first ? "" : "disabled"}>${escapeHtml(tr("分享频道"))}</button><button type="button" class="danger" id="delete-channel">${escapeHtml(tr("删除频道"))}</button></div></details></header>${show.description ? `<details class="phone-channel-about"><summary>${escapeHtml(tr("栏目简介"))}</summary><p>${escapeHtml(show.description)}</p>${show.provenance ? sourceCredit(show.provenance) : ""}</details>` : show.provenance ? `<details class="phone-channel-about"><summary>${escapeHtml(tr("来源与使用条款"))}</summary>${sourceCredit(show.provenance)}</details>` : ""}${first ? `<button type="button" class="primary channel-listen" id="channel-listen">${icon("headphones")}${escapeHtml(tr("开始收听"))}</button>` : ""}<div class="phone-episode-heading"><h2>${escapeHtml(tr("全部节目"))}</h2><span>${(show.episodes || []).filter(ep => ep.status === "ready" || ep.status === "generating").length}</span></div><div id="episode-mount"></div></section>`;
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => changeChannelTab(b.dataset.tab));
+  $("make-next").onclick = () => makeEpisode();
+  $("share-channel").onclick = () => sharingUI?.share();
+  $("delete-channel").onclick = () => deleteChannel();
+  if ($("channel-listen")) $("channel-listen").onclick = () => playListeningEpisode(first.id, true);
+  renderPhoneEpisodes(show);
+}
+function renderPhoneEpisodes(show) {
+  const mount = $("episode-mount"); if (!mount) return;
+  const eps = (show.episodes || []).filter(ep => ep.status === "ready" || ep.status === "generating");
+  if (!eps.length) {
+    mount.innerHTML = `<div class="library-empty"><h2>${escapeHtml(tr("还没有可播放的来信。"))}</h2><p>${escapeHtml(tr("制作完成后保存在这里，进度与未完成记录可在「消息」中查看。"))}</p><button type="button" class="quiet" id="empty-make">${escapeHtml(tr("制作新一期"))}</button></div>`;
+    $("empty-make").onclick = () => makeEpisode(); return;
+  }
+  mount.innerHTML = eps.map(ep => `<article class="episode-row ${ep.status}"><span class="episode-row-number" aria-hidden="true">${String(episodeOrdinal(show,ep.id)).padStart(2,"0")}</span><button type="button" class="episode-row-content" data-episode-detail="${escapeHtml(ep.id)}" ${ep.status === "ready" ? "" : "disabled"}><strong>${escapeHtml(episodeTitle(ep))}</strong><span>${ep.status === "generating" ? escapeHtml(PHASE[ep.phase] || tr("正在制作")) : `${listeningTools.clockTime(ep.duration_seconds)} · ${escapeHtml(formatDate(ep.created_at))}`}</span></button>${ep.status === "ready" ? `<button type="button" class="episode-row-play" data-play="${escapeHtml(ep.id)}" aria-label="${escapeHtml(tr("播放"))}">${escapeHtml(tr("播放"))}</button>` : '<span class="spinner" aria-hidden="true"></span>'}</article>`).join("");
+  mount.querySelectorAll("[data-episode-detail]").forEach(b => b.onclick = () => listeningUI.openEpisode(b.dataset.episodeDetail));
+  mount.querySelectorAll("[data-play]").forEach(b => b.onclick = () => {
+    if (playback.episodeId === b.dataset.play && !audio.paused) audio.pause();
+    else playListeningEpisode(b.dataset.play,true);
+  });
+  updatePlayButtons();
+}
+function phoneBack() {
+  if (!isPhone()) return false;
+  if (listeningUI?.back()) return true;
+  const sharedDialog = $("sharing-dialog");
+  if (sharedDialog?.open) { sharedDialog.dispatchEvent(new Event("cancel", { cancelable: true })); return true; }
+  if (state.inbox) { state.inbox = false; renderInbox(); return true; }
+  if (state.view !== "studio") { setView("studio"); return true; }
+  if (state.tab !== "listen" && currentShow()) { state.tab = "listen"; renderStudio(); return true; }
+  if (state.creating || state.sampleHome || !state.phoneLibrary) { openPhoneLibrary(); return true; }
+  return false;
+}
+if (listeningUI) {
+  globalThis.DIYFM_NAVIGATE_BACK = phoneBack;
+  $("phone-top-back").onclick = phoneBack;
+  if (isPhone() && $("key-settings-group")) $("key-settings-group").open = false;
+  const screen = window.matchMedia("(max-width:720px)");
+  screen.addEventListener?.("change", () => {
+    captureDraft(); listeningUI.closePlayer(); listeningUI.closeDetail();
+    if (state.presets) renderStudio();
+  });
+}
+
 function openShow(id, { saveDraft = true } = {}) {
   if (saveDraft) captureDraft();
-  stopPlayback();
+  if (!isPhone() || !playback.episodeId) stopPlayback();
+  listeningUI?.closeDetail();
+  state.phoneLibrary = !id && !state.creating;
+  state.sampleHome = false;
   state.current = id;
   state.tab = "listen";
   state.view = "studio";
@@ -616,7 +764,8 @@ function openShow(id, { saveDraft = true } = {}) {
 }
 function setView(view) {
   captureDraft();
-  stopPlayback();
+  if (!isPhone() || !playback.episodeId) stopPlayback();
+  listeningUI?.closeDetail();
   state.view = view;
   state.notice = null;
   showView();
@@ -627,6 +776,8 @@ function setView(view) {
 }
 function showView() {
   document.body.dataset.view = state.view;
+  if (isPhone() && state.view !== "studio") phonePageChrome(state.view);
+  else if (isPhone()) phonePageChrome(state.creating || state.tab !== "listen" ? "create" : state.sampleHome ? "samples" : state.phoneLibrary ? "library" : "channel");
   $("studio").hidden = state.view !== "studio";
   $("settings-view").hidden = state.view !== "settings";
   $("resources-view").hidden = state.view !== "resources";
@@ -653,12 +804,15 @@ function renderSidebar() {
 function changeChannelTab(tab) {
   if (!currentShow() || !["listen", "compose", "voice"].includes(tab)) return;
   captureDraft();
-  stopPlayback();
+  if (!isPhone() || !playback.episodeId) stopPlayback();
+  state.phoneLibrary = false;
   state.tab = currentShow().setup_required && tab === "voice" ? "compose" : tab;
   renderStudio();
   $("studio").scrollTop = 0;
 }
 function renderStudio() {
+  if (isPhone() && !state.creating && state.phoneLibrary && !state.sampleHome) { renderPhoneLibrary(); renderStatus(); return; }
+  if (isPhone() && currentShow() && state.tab === "listen") { renderPhoneShow(currentShow()); renderStatus(); return; }
   if (!currentShow() && !state.creating && runtime?.featured) {
     renderHome();
     renderStatus();
@@ -768,6 +922,7 @@ function renderStudio() {
         }</div>`;
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => changeChannelTab(b.dataset.tab));
   if ($("back-home")) $("back-home").onclick = () => { state.creating = false; openShow(null); };
+  if (isPhone()) phonePageChrome("create");
   bindKeyLinks();
   if ($("make-next")) $("make-next").onclick = () => makeEpisode();
   if ($("delete-channel")) $("delete-channel").onclick = () => deleteChannel();
@@ -856,7 +1011,7 @@ function keyRequirement() {
 }
 function bindKeyLinks() {
   document.querySelectorAll("[data-key-settings]").forEach(button => {
-    button.onclick = () => { setView("settings"); $("api-key").focus(); };
+    button.onclick = () => { setView("settings"); openKeySettings(); };
   });
 }
 function renderUnderstanding() {
@@ -926,6 +1081,7 @@ function renderStatus() {
       : tr("删除频道及其全部来信和音频");
   }
   renderInbox();
+  listeningUI?.paint();
 }
 function renderConflict() {
   const c = state.conflict,
@@ -983,6 +1139,7 @@ async function makeEpisode(retryEpisodeId = "", showId = state.current) {
 
   if (runtime && !runtime.hasKey()) {
     setView("settings");
+    openKeySettings();
     notice(tr("请先填写自己的 AI Studio API Key。收听愿望已保留。"), "info");
     return;
   }
@@ -1196,6 +1353,7 @@ function renderEpisodes() {
     ].join(" · ");
   }
   if (!mount || !show) return;
+  if (isPhone()) { renderPhoneEpisodes(show); return; }
   const eps = (show.episodes || []).filter(
     (ep) => ep.status === "ready" || ep.status === "generating",
   );
@@ -1785,6 +1943,7 @@ function setInterfaceLanguage(language) {
     $("player-title").textContent = tr($("player-title").textContent);
   renderStatus();
   sharingUI?.repaint();
+  listeningUI?.repaint();
 }
 $("ui-language").onchange = () => setInterfaceLanguage($("ui-language").value);
 document.addEventListener("click", e => {
@@ -1802,8 +1961,8 @@ document.addEventListener("keydown", e => {
 $("channel-switch").onchange = () => { state.creating = false; openShow($("channel-switch").value || null); };
 $("new-channel").onclick = () => { state.creating = true; openShow(null); };
 $("nav-studio").onclick = () => {
-  setView("studio");
-  renderStudio();
+  if (isPhone() && state.view === "studio") { openPhoneLibrary(); return; }
+  setView("studio"); renderStudio();
 };
 $("nav-settings").onclick = () => setView("settings");
 $("nav-resources").onclick = () => setView("resources");
@@ -2024,6 +2183,7 @@ async function poll() {
       persistTasks();
     }
     renderSidebar();
+    if (isPhone() && state.phoneLibrary && state.view === "studio" && !state.creating) paintLibraryRows();
     renderStatus();
   } catch (e) {
     if (!state.notice)

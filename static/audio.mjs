@@ -199,7 +199,7 @@ export function encodeMP3(
     bitrate = 128,
     signal,
     workerFactory = () =>
-      new Worker(new URL("./mp3-worker.js?v=2.6.3", import.meta.url)),
+      new Worker(new URL("./mp3-worker.js?v=2.7.0", import.meta.url)),
     loadEncoder = () => import("./vendor/lame-encoder.mjs?v=1.2.1"),
     yieldToPage = () => new Promise((resolve) => setTimeout(resolve, 0)),
   } = {},

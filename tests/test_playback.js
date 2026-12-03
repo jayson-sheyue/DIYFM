@@ -630,3 +630,17 @@ test("make next on an imported channel opens setup before Key or generation chec
   assert.equal(elements.get('make').textContent,'保存栏目设定');
   assert.equal(run('state.submitting'),false);
 });
+
+test('phone navigation preserves finished audio and its intent while leaving a preview stops it',()=>{
+  const {ctx,run}=setup();ctx.window.matchMedia=()=>({matches:true});
+  run("playback.episodeId='saved';playback.token=11;audio.src='blob:saved';audio.paused=false;audio.currentTime=23;setView('settings')");
+  assert.equal(run('audio.src'),'blob:saved');assert.equal(run('audio.currentTime'),23);assert.equal(run('playback.token'),11);assert.equal(run('audio.paused'),false);
+  run("playback.episodeId=null;playback.waiting=true;setView('resources')");
+  assert.equal(run('audio.hasAttribute(\"src\")'),false);assert.equal(run('playback.waiting'),false);assert.equal(run('playback.token'),12);
+});
+test('phone system back returns from settings without losing saved playback and backgrounds only at library root',()=>{
+  const {ctx,run}=setup();ctx.window.matchMedia=()=>({matches:true});
+  run("state.view='settings';state.phoneLibrary=true;playback.episodeId='saved';audio.src='blob:saved';audio.paused=false");
+  assert.equal(run('phoneBack()'),true);assert.equal(run('state.view'),'studio');assert.equal(run('audio.paused'),false);
+  assert.equal(run('phoneBack()'),false);
+});

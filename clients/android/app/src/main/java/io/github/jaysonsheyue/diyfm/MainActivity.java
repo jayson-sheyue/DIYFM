@@ -30,6 +30,8 @@ public final class MainActivity extends Activity {
     private String language="en";
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if(android.os.Build.VERSION.SDK_INT>=33)
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);
         files=new NativeFiles(this);
         controller=new MediaController.Builder(this,new SessionToken(this,new ComponentName(this,PlaybackService.class))).buildAsync();
         web=new WebView(this);web.setBackgroundColor(Color.rgb(247,246,242));
@@ -151,6 +153,12 @@ public final class MainActivity extends Activity {
         if(request==201 && importCallback!=null){importCallback.onReceiveValue(result==RESULT_OK && data!=null?new Uri[]{data.getData()}:null);importCallback=null;}
         if(request==202 && exportCallback!=null){Consumer<Uri> callback=exportCallback;exportCallback=null;callback.accept(result==RESULT_OK && data!=null?data.getData():null);}
     }
-    @Override public void onBackPressed(){moveTaskToBack(true);}
+    @Override public void onBackPressed(){handleBack();}
+    private void handleBack(){
+        if(web==null){moveTaskToBack(true);return;}
+        web.evaluateJavascript("Boolean(window.DIYFM_NAVIGATE_BACK && window.DIYFM_NAVIGATE_BACK())",handled->{
+            if(!"true".equals(handled))moveTaskToBack(true);
+        });
+    }
     @Override protected void onDestroy(){if(importCallback!=null)importCallback.onReceiveValue(null);if(exportCallback!=null)exportCallback.accept(null);MediaController.releaseFuture(controller);web.destroy();io.shutdown();super.onDestroy();}
 }

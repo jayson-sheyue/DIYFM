@@ -11,14 +11,15 @@
       content="default-src 'none'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: https://cloud.umami.is https://gateway.umami.is https://generativelanguage.googleapis.com https://jayson-sheyue.github.io/DIYFM/catalog/ https://jayson-sheyue.github.io/DIYFM/releases/; worker-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="54bdada3-4660-4af8-a2aa-579849461e74"></script>
-    <link rel="stylesheet" href="./app.css?v=2.6.3" />
+    <link rel="stylesheet" href="./app.css?v=2.7.0" />
+    <link rel="stylesheet" href="./listening.css?v=2.7.0" />
   </head>
   <body>
     <div class="chassis">
       <aside class="dock">
         <div class="brand">
           <div class="brand-top">
-            <span class="brand-mark">DIYFM</span>
+            <button type="button" class="phone-top-back icon-button" id="phone-top-back" aria-label="Go back" data-i18n-aria-label="返回"><span aria-hidden="true">‹</span></button><span id="phone-header-title" class="phone-header-title"></span><span class="brand-mark">DIYFM</span>
             <button
               type="button"
               class="inbox-btn"
@@ -70,7 +71,7 @@
             data-view="studio"
             id="nav-studio"
           ><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="12" width="5" height="9" rx="2"/><rect x="16" y="12" width="5" height="9" rx="2"/></svg>
-            <span><span data-i18n="收听">Listen</span></span>
+            <span class="desktop-listen-label" data-i18n="收听">Listen</span><span class="phone-library-label" data-i18n="节目库">Library</span>
           </button>
           <button
             type="button"
@@ -149,6 +150,7 @@
               your key, playback and saved episodes.
             </p>
           </section>
+          <details class="key-settings-group" id="key-settings-group" open><summary><span data-i18n="制作与试听">Production &amp; previews</span><span class="hint" data-i18n="配置 API Key">Set up API key</span></summary>
           <article class="spec-card key-card">
             <header class="spec-head">
               <span class="spec-index">01</span>
@@ -237,6 +239,7 @@
               </details>
             </div>
           </article>
+          </details>
           <details class="settings-help storage-help"><summary data-i18n="保存与制作说明">Storage &amp; production</summary>          <div class="auth-banner">
             <p class="hint" id="settings-effect"></p>
             <p class="hint">
@@ -392,6 +395,7 @@
           data-i18n-aria-label="播放器"
           hidden
         >
+          <div class="phone-mini-player"><button type="button" id="expand-player" class="mini-expand" aria-label="Open player" data-i18n-aria-label="展开播放器"><span class="mini-art" aria-hidden="true">✉</span><span class="mini-copy"><strong id="mini-title"></strong><small id="mini-context"></small></span><span class="mini-chevron" aria-hidden="true">⌃</span></button><button type="button" id="mini-toggle" class="mini-toggle" aria-label="Play" data-i18n-aria-label="播放"></button><button type="button" id="mini-stop" class="mini-toggle" aria-label="Stop waiting" data-i18n-aria-label="停止等待" hidden>×</button><span class="mini-progress-track" aria-hidden="true"><span id="mini-progress"></span></span></div>
           <div class="player-top">
             <strong id="player-title"
               ><span data-i18n="播放器">Player</span></strong
@@ -436,6 +440,6 @@
         </footer>
       </main>
     </div>
-    <script type="module" src="./app-entry.mjs?v=2.6.3"></script>
+    <script type="module" src="./app-entry.mjs?v=2.7.0"></script>
   </body>
 </html>

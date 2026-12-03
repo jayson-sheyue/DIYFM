@@ -10,6 +10,8 @@
 
 *Screenshots show the 2.5.0 web edition using public samples. The interface supports English, Japanese and Chinese; listening language is a separate choice. [Release notes](https://github.com/jayson-sheyue/DIYFM/releases).*
 
+Version **2.7.0** rebuilds the phone experience around **Library → channel episodes → episode details → full-screen player**. Search saved channels, minimize playback to a single compact bar, and keep finished episodes playing while browsing on phone widths. Transcript, speed and repeat controls open when needed; production and management live in channel options. Android Back closes the current layer before leaving the app.
+
 Version **2.6.3** simplifies Discover submissions to **one ZIP**. **Share channel → Save submission ZIP** automatically compresses a listening copy, keeps local original audio intact, and saves one attachment under 25MB. No volume management or external hosting is needed. Compressed ZIPs require 2.6.3+; original-audio WAV packages remain available and compatible with older clients.
 
 Version **2.6.2** adds **Save submission attachments**: large channel packages split into ZIPs under 25MB. Save every part and attach them to one Discover submission; review tooling restores one complete channel without external hosting or audio re-encoding. Limits remain 50 episodes / 100 MiB.
@@ -29,9 +31,9 @@ Version **2.5.2** displays original provider error bodies and HTTP status codes 
 | Make your own themed episodes | **Settings** to enable your key, then **New series** | Your own Gemini key; requests may incur charges |
 
 1. [Open DIYFM](https://jayson-sheyue.github.io/DIYFM/) or install a client below.
-2. Choose **English** or **Japanese** on the homepage and press **Play**. No registration or configuration is required.
-3. Read the open transcript if you like. Use **Playback settings** in the bottom player for speed; sentence highlights follow the recording approximately.
-4. Want the sample in your library? Open **Discover**, find its channel and choose **Add to library**. On later visits, DIYFM restores your last selected saved channel.
+2. On a phone, open **Library → Listen to a sample letter**. On a wider screen, use the homepage. Choose **English** or **Japanese** and press **Play**. No registration or configuration is required.
+3. On phones, tap the mini player to expand it, then **Transcript** or **Playback settings**. On wider screens, use the existing transcript and bottom player. Sentence highlighting is approximate.
+4. Want the sample in your library? Open **Discover**, find its channel and choose **Add to library**. Phone widths open the library; wider screens restore your last selected saved channel.
 
 The homepage loads only the selected sample. First-time web playback needs a connection; Mac and Android bundle both samples for offline listening. Saved episodes can play offline while the application is available. There are no quizzes, microphone permissions, voice recordings or streaks to maintain.
 
@@ -42,7 +44,7 @@ The homepage loads only the selected sample. First-time web playback needs a con
 ![Settings: empty Gemini API key field, Enable key for this page and backup controls](docs/images/key-settings.png)
 
 1. Get your own Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
-2. Open **Settings → Your API key**, paste it, and choose **Enable key for this page**. The field clears and the page shows the enabled status.
+2. Open **Settings → Production & previews → Your API key**, paste it, and choose **Enable key for this page**. The field clears and the page shows the enabled status.
 3. **Check key** is optional. It reads your selected text model's metadata; it does not test speech, music or all generation permissions.
 4. Return to **Listen → New series**, or choose **Create your own series** on the homepage. Going to Settings and back keeps your draft.
 

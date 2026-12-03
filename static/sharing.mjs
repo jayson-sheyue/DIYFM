@@ -1,7 +1,7 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from "./vendor/fflate.mjs";
-import { readWav, resample, wavBlob, blobPCM, encodeMP3, RATE } from "./audio.mjs?v=2.6.3";
-import { mp3Info } from "./mp3-info.mjs?v=2.6.3";
-import { validTurnTiming } from "./transcript.mjs?v=2.6.3";
+import { readWav, resample, wavBlob, blobPCM, encodeMP3, RATE } from "./audio.mjs?v=2.7.0";
+import { mp3Info } from "./mp3-info.mjs?v=2.7.0";
+import { validTurnTiming } from "./transcript.mjs?v=2.7.0";
 
 export const SHARE_LIMIT = 100 * 1024 * 1024;
 export const SUBMISSION_LIMIT = 24_000_000;

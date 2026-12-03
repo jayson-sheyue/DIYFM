@@ -1,7 +1,36 @@
 // UI messages only. Source messages are stable keys, including legacy local errors.
-import { SHARING_MESSAGES } from "./sharing-messages.mjs?v=2.6.3";
+import { SHARING_MESSAGES } from "./sharing-messages.mjs?v=2.7.0";
 export const MESSAGES = {
   ...SHARING_MESSAGES,
+  "节目库": {"en": "Library", "ja": "ライブラリ", "zh-CN": "节目库"},
+  "制作与试听": {"en": "Production & previews", "ja": "制作と試聴", "zh-CN": "制作与试听"},
+  "配置 API Key": {"en": "Set up API key", "ja": "APIキーを設定", "zh-CN": "配置 API Key"},
+  "返回": {"en": "Go back", "ja": "戻る", "zh-CN": "返回"},
+  "栏目": {"en": "Channel", "ja": "チャンネル", "zh-CN": "栏目"},
+  "我的栏目": {"en": "My channels", "ja": "マイチャンネル", "zh-CN": "我的栏目"},
+  "搜索栏目": {"en": "Search channels", "ja": "チャンネルを検索", "zh-CN": "搜索栏目"},
+  "全部节目": {"en": "Episodes", "ja": "エピソード", "zh-CN": "全部节目"},
+  "返回节目库": {"en": "Back to library", "ja": "ライブラリに戻る", "zh-CN": "返回节目库"},
+  "先听一封样例来信": {"en": "Listen to a sample letter", "ja": "サンプルのお便りを聴く", "zh-CN": "先听一封样例来信"},
+  "没有找到这个栏目": {"en": "No matching channels", "ja": "該当するチャンネルがありません", "zh-CN": "没有找到这个栏目"},
+  "换个关键词试试。": {"en": "Try another search.", "ja": "別のキーワードで検索してください。", "zh-CN": "换个关键词试试。"},
+  "把喜欢的故事放进来": {"en": "Make room for good stories", "ja": "好きな物語を集めよう", "zh-CN": "把喜欢的故事放进来"},
+  "从精选加入一个栏目，或开始制作自己的来信。": {"en": "Add a channel from Discover, or create your own letters.", "ja": "おすすめから番組を追加するか、自分のお便りを制作しましょう。", "zh-CN": "从精选加入一个栏目，或开始制作自己的来信。"},
+  "去精选看看": {"en": "Explore Discover", "ja": "おすすめを見る", "zh-CN": "去精选看看"},
+  "栏目简介": {"en": "About this channel", "ja": "この番組について", "zh-CN": "栏目简介"},
+  "单集详情": {"en": "Episode details", "ja": "エピソード詳細", "zh-CN": "单集详情"},
+  "播放这一集": {"en": "Play this episode", "ja": "このエピソードを再生", "zh-CN": "播放这一集"},
+  "展开播放器": {"en": "Open player", "ja": "プレイヤーを開く", "zh-CN": "展开播放器"},
+  "收起播放器": {"en": "Minimize player", "ja": "プレイヤーを小さくする", "zh-CN": "收起播放器"},
+  "正在收听": {"en": "NOW PLAYING", "ja": "再生中", "zh-CN": "正在收听"},
+  "后退 15 秒": {"en": "Back 15 seconds", "ja": "15秒戻る", "zh-CN": "后退 15 秒"},
+  "前进 15 秒": {"en": "Forward 15 seconds", "ja": "15秒進む", "zh-CN": "前进 15 秒"},
+  "上一集": {"en": "Previous", "ja": "前の話", "zh-CN": "上一集"},
+  "下一集": {"en": "Next", "ja": "次の話", "zh-CN": "下一集"},
+  "底乐与声线试听": {"en": "Music & voice preview", "ja": "BGM・声の試聴", "zh-CN": "底乐与声线试听"},
+  "正在载入台本…": {"en": "Loading transcript…", "ja": "台本を読み込み中…", "zh-CN": "正在载入台本…"},
+  "收听样例": {"en": "Sample episode", "ja": "サンプル音声", "zh-CN": "收听样例"},
+
   "保存后固定用于后续新节目，已有节目不会重新制作。保存设定不调用模型。": {"en": "Saved preferences apply to future episodes and become fixed. Existing episodes are not remade. Saving setup makes no model call.", "ja": "保存後は設定が固定され、今後の制作に使われます。既存の音声は作り直されません。設定の保存ではモデルを呼び出しません。", "zh-CN": "保存后固定用于后续新节目，已有节目不会重新制作。保存设定不调用模型。"},
   "这个导入栏目缺少制作主题。续作前请补全一次栏目设定；保存后固定，已有节目仍保留。": {"en": "This imported channel has no production theme. Complete its series setup once before continuing. Saved preferences become fixed; existing episodes remain available.", "ja": "この取り込み番組には制作テーマがありません。続きの制作前に一度だけ設定してください。保存後は固定され、既存のエピソードは残ります。", "zh-CN": "这个导入栏目缺少制作主题。续作前请补全一次栏目设定；保存后固定，已有节目仍保留。"},
   "保存栏目设定": {"en": "Save series setup", "ja": "番組設定を保存", "zh-CN": "保存栏目设定"},
@@ -661,8 +690,8 @@ export const MESSAGES = {
     "zh-CN": "保存偏好",
   },
   开始收听: {
-    en: "Make my first episode",
-    ja: "最初の番組を作る",
+    en: "Start listening",
+    ja: "聴きはじめる",
     "zh-CN": "开始收听",
   },
   制作新一期: {
