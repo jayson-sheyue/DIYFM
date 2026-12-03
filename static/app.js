@@ -497,8 +497,7 @@ function bindReaders() {
     const stopFollowing = () => {
       const model = state.readers.get(id);
       if (model) model.following = false;
-      const button = document.querySelector(`[data-reader-follow="${id}"]`);
-      if (button) button.textContent = tr("回到当前句");
+      document.querySelectorAll(`[data-reader-follow="${id}"]`).forEach(button => { button.textContent = tr("回到当前句"); });
     };
     reader.onwheel = stopFollowing;
     reader.ontouchmove = stopFollowing;
@@ -509,7 +508,7 @@ function bindReaders() {
     button.onclick = () => {
       const model = state.readers.get(button.dataset.readerFollow);
       if (model) model.following = true;
-      button.textContent = tr("正在跟随播放");
+      document.querySelectorAll(`[data-reader-follow="${button.dataset.readerFollow}"]`).forEach(control => { control.textContent = tr("正在跟随播放"); });
       updateTranscriptHighlight(true);
     };
   });
@@ -523,9 +522,9 @@ function updateTranscriptHighlight(force = false) {
     if (!model) return;
     const index = reader.dataset.reader === playback.episodeId
       ? helper.cueAt(model.cues, Number(audio.currentTime)) : -1;
-    if (index !== model.active) {
+    if (index !== reader._diyfmActiveCue) {
       reader.querySelectorAll(".is-current").forEach(el => { el.classList.remove("is-current"); el.removeAttribute("aria-current"); });
-      model.active = index;
+      reader._diyfmActiveCue = index;
       const sentence = reader.querySelector(`[data-cue="${index}"]`);
       sentence?.classList.add("is-current");
       sentence?.setAttribute("aria-current", "true");

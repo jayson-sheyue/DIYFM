@@ -644,3 +644,21 @@ test('phone system back returns from settings without losing saved playback and 
   assert.equal(run('phoneBack()'),true);assert.equal(run('state.view'),'studio');assert.equal(run('audio.paused'),false);
   assert.equal(run('phoneBack()'),false);
 });
+
+test("the same transcript highlights independently in the page and full player", () => {
+  const { ctx, run } = setup();
+  ctx.DIYFM_TRANSCRIPT = { cueAt: () => 0 };
+  run(`
+    playback.episodeId='shared';audio.paused=true;
+    state.readers.set('shared',{cues:[{}],following:true,active:-1});
+    globalThis.readerCopies=Array.from({length:2},()=>{
+      const sentence={on:false,classList:{add(){sentence.on=true},remove(){sentence.on=false}},setAttribute(){},removeAttribute(){}};
+      return {dataset:{reader:'shared'},sentence,querySelectorAll(){return sentence.on?[sentence]:[]},querySelector(selector){return selector==='[data-cue="0"]'?sentence:null}};
+    });
+    document.querySelectorAll=selector=>selector==='[data-reader]'?readerCopies:[];
+    updateTranscriptHighlight();
+  `);
+  assert.deepEqual(Array.from(ctx.readerCopies, r => r.sentence.on), [true, true]);
+  run("playback.episodeId='other';updateTranscriptHighlight()");
+  assert.deepEqual(Array.from(ctx.readerCopies, r => r.sentence.on), [false, false]);
+});
