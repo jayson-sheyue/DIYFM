@@ -1,24 +1,24 @@
 {
   "format": "diyfm-releases",
   "version": 1,
-  "latest": "2.7.0",
-  "published_at": "2026-12-03",
-  "notes_url": "https://github.com/jayson-sheyue/DIYFM/releases/tag/v2.7.0",
+  "latest": "2.7.1",
+  "published_at": "2026-12-08",
+  "notes_url": "https://github.com/jayson-sheyue/DIYFM/releases/tag/v2.7.1",
   "assets": {
     "android": {
-      "name": "DIYFM-2.7.0-android.apk",
-      "url": "https://github.com/jayson-sheyue/DIYFM/releases/download/v2.7.0/DIYFM-2.7.0-android.apk",
-      "sha256": "503a02f194a08016571f2dca12faf3de8b8bc98b0c37512afe732c5bd9f1d43b"
+      "name": "DIYFM-2.7.1-android.apk",
+      "url": "https://github.com/jayson-sheyue/DIYFM/releases/download/v2.7.1/DIYFM-2.7.1-android.apk",
+      "sha256": "d72ebb41af200c6794941971ffd2267f5244420b063cb1b719ede0ef8cdec39e"
     },
     "mac_dmg": {
-      "name": "DIYFM-2.7.0-mac-universal.dmg",
-      "url": "https://github.com/jayson-sheyue/DIYFM/releases/download/v2.7.0/DIYFM-2.7.0-mac-universal.dmg",
-      "sha256": "46f651de0842cc215e4641d4121308d2f127e25c95998b36fb2497accf6d74f3"
+      "name": "DIYFM-2.7.1-mac-universal.dmg",
+      "url": "https://github.com/jayson-sheyue/DIYFM/releases/download/v2.7.1/DIYFM-2.7.1-mac-universal.dmg",
+      "sha256": "7d19eec8bf8748995c769be5492aaafa3b1ff57324a6ce4c2eb58dd9c099cbce"
     },
     "mac_zip": {
-      "name": "DIYFM-2.7.0-mac-universal.zip",
-      "url": "https://github.com/jayson-sheyue/DIYFM/releases/download/v2.7.0/DIYFM-2.7.0-mac-universal.zip",
-      "sha256": "686431aaca4137752c409aeaca5aad58bdbdd3d3a2c403374ffc9aefe7e00992"
+      "name": "DIYFM-2.7.1-mac-universal.zip",
+      "url": "https://github.com/jayson-sheyue/DIYFM/releases/download/v2.7.1/DIYFM-2.7.1-mac-universal.zip",
+      "sha256": "d3f67195e70d6a8658409e613ad39c223a9cb517dd5abbd250072fd991998330"
     }
   }
 }
