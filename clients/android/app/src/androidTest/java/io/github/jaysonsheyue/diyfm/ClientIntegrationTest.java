@@ -281,6 +281,59 @@ public class ClientIntegrationTest {
         saveScreenshot("portrait-library.png");
         main(()->{web.evaluateJavascript("document.getElementById('stop-player').click();document.getElementById('ui-language').value='en';document.getElementById('ui-language').dispatchEvent(new Event('change',{bubbles:true}))",null);return new JSONObject();});
     }
+    @Test public void successfulEpisodeNumbersAndLegacyTranscriptFollowRealPlayback() throws Exception {
+        java.lang.reflect.Field field=MainActivity.class.getDeclaredField("web");field.setAccessible(true);WebView web=(WebView)field.get(activity.getActivity());waitDocument(web);
+        String seed="""
+            window.__legacySeed='working';(async()=>{
+              const api=window.DIYFM;await api.ready;
+              const {zipSync,strToU8}=await import(new URL('./vendor/fflate.mjs',location.href));
+              const {wavBlob,RATE}=await import(new URL('./audio.mjs',location.href));
+              const bytes=new Uint8Array(await wavBlob(Float32Array.from({length:RATE*20},(_,i)=>.03*Math.sin(2*Math.PI*220*i/RATE))).arrayBuffer());
+              const show={id:'qa_271_legacy',title:'Release 2.7.1 legacy timing QA',language:'en',difficulty:'basic',theme_id:'custom',wish:'Synthetic release regression fixture',music_style:'none',episodes:[
+                {id:'qa_271_success',title:'A completed letter',status:'ready',created_at:'2026-12-08T03:00:00Z',script:['Host: This is a synthetic tone. We are checking sentence following.','Guest: This recording has no saved duration.'].join(String.fromCharCode(10))},
+                {id:'qa_271_fail_b',title:'Failed attempt two',status:'failed',created_at:'2026-12-08T02:00:00Z'},
+                {id:'qa_271_fail_a',title:'Failed attempt one',status:'failed',created_at:'2026-12-08T01:00:00Z'}]};
+              await api.importBackup(zipSync({'shows.json':strToU8(JSON.stringify({shows:[show]})),'audio/qa_271_success.wav':bytes}).buffer);
+              location.reload();
+            })().catch(e=>window.__legacySeed={error:e.message});
+            """;
+        main(()->{web.evaluateJavascript(seed,null);return new JSONObject();});
+        boolean reloaded=false;for(int i=0;i<150;i++){if(readJS(web,"typeof window.__legacySeed==='undefined'&&!!document.getElementById('library-channels')").equals("true")){reloaded=true;break;}Thread.sleep(100);}
+        assertTrue("Legacy fixture did not reload: "+readJS(web,"window.__legacySeed"),reloaded);waitDocument(web);
+        String verify="""
+            window.__legacyQA=null;(async()=>{
+              const $=id=>document.getElementById(id),check=(ok,msg)=>{if(!ok)throw Error(msg)};
+              const wait=async fn=>{for(let i=0;i<200;i++){if(await fn())return;await new Promise(r=>setTimeout(r,80))}throw Error('Legacy playback timed out')};
+              $('ui-language').value='zh-CN';$('ui-language').dispatchEvent(new Event('change',{bubbles:true}));
+              $('nav-studio').click();if(!$('library-channels'))$('nav-studio').click();
+              const {shows}=await(await window.DIYFM.fetch('/api/shows')).json(),show=shows.find(s=>s.title==='Release 2.7.1 legacy timing QA'),ep=show.episodes.find(e=>e.status==='ready');
+              check(!ep.duration_seconds,'Fixture unexpectedly has saved duration');
+              document.querySelector('[data-library-channel='+show.id+']').click();
+              check(document.querySelectorAll('.episode-row').length===1,'Failed attempts became episodes');
+              check(document.querySelector('.episode-row-number').textContent==='01','Failed attempts consumed numbers');
+              document.querySelector('[data-episode-detail='+ep.id+']').click();
+              const detail=$('episode-detail-dialog').querySelector('details');detail.open=true;
+              await wait(()=>detail.querySelector('pre'));check(!detail.querySelector('[data-cue]'),'Unknown duration should show original script');
+              $('episode-detail-play').click();
+              await wait(async()=>{const s=await window.DIYFM_NATIVE.bridge.request('player.state');return s.id===ep.id&&!s.paused&&s.time>0});
+              $('listening-transcript').click();
+              await wait(()=>document.querySelector('#listening-player .transcript-sentence.is-current'));
+              check(document.querySelectorAll('#listening-player [data-cue]').length===3,'Missing legacy sentences');
+              const seek=$('listening-seek');await wait(()=>!seek.disabled);seek.value='15';seek.dispatchEvent(new Event('change'));
+              await wait(()=>document.querySelector('#listening-player [data-cue="2"].is-current'));
+              const {generate}=await import(new URL('./harness.mjs',location.href));
+              for(const [language,name] of [['en','English'],['ja','Japanese']]){
+                let prompt='';try{await generate({language,difficulty:'basic',length:'BRIEF',metadata_language:'zh-CN'},{},'',async()=>{},async()=>{},{plan:{expressions:['hello','welcome'],needs_search:false}},async(_s,p)=>{prompt=p;throw Error('captured')})}catch(e){check(e.message==='captured',e.message)}
+                check(prompt.includes('Short title in '+name)&&prompt.includes('Story summary in '+name),'Metadata follows UI instead of target language');
+              }
+              $('stop-player').click();$('ui-language').value='en';$('ui-language').dispatchEvent(new Event('change',{bubbles:true}));
+              window.__legacyQA={ok:true};
+            })().catch(e=>window.__legacyQA={error:e.message});
+            """;
+        main(()->{web.evaluateJavascript(verify,null);return new JSONObject();});
+        String raw="null";for(int i=0;i<350;i++){raw=readJS(web,"window.__legacyQA");if(!raw.equals("null"))break;Thread.sleep(100);}
+        JSONObject result=new JSONObject(raw);assertFalse(result.toString(),result.has("error"));assertTrue(result.getBoolean("ok"));
+    }
     void saveScreenshot(String name) throws Exception {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();Thread.sleep(500);
         android.graphics.Bitmap shot=InstrumentationRegistry.getInstrumentation().getUiAutomation().takeScreenshot();

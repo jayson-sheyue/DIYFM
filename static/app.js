@@ -300,10 +300,13 @@ function loadDraft(show) {
   };
 }
 function episodeOrdinal(show, episodeId) {
-  const ordered = [...(show?.episodes || [])].sort(
+  const episodes = show?.episodes || [];
+  const ordered = episodes.filter(ep => ep.status === "ready").sort(
     (a, b) => Date.parse(a.created_at || 0) - Date.parse(b.created_at || 0),
   );
   const index = ordered.findIndex((ep) => ep.id === episodeId);
+  if (episodes.some(ep => ep.id === episodeId && ep.status === "generating"))
+    return ordered.length + 1;
   return index >= 0 ? index + 1 : 0;
 }
 function seriesFormError(values, { retry = false } = {}) {
@@ -483,13 +486,23 @@ function updatePlayButtons() {
   });
   listeningUI?.paint();
 }
+function readerDuration(id, data) {
+  const saved = Number(data.duration_seconds) || Number(findListeningEpisode(id)?.ep.duration_seconds);
+  if (Number.isFinite(saved) && saved > 0) return saved;
+  const playing = id === playback.episodeId ? Number(audio.duration) : 0;
+  return Number.isFinite(playing) && playing > 0 ? playing : 0;
+}
+function readerSentences(cues, script) {
+  if (!cues.length) return `<pre>${escapeHtml(script)}</pre>`;
+  return cues.map((cue, i) => `<span class="transcript-sentence" data-cue="${i}">${i === 0 || cues[i - 1].speaker !== cue.speaker ? `<strong class="speaker-label">${escapeHtml(cue.speaker)}</strong>` : ""}${escapeHtml(cue.text)}</span>`).join(" ");
+}
 function readerMarkup(id, data) {
-  const cues = globalThis.DIYFM_TRANSCRIPT?.transcriptCues(data.script, data.duration_seconds, data.language, data.transcript_timing) || [];
+  const duration = readerDuration(id, data);
+  const cues = globalThis.DIYFM_TRANSCRIPT?.transcriptCues(data.script, duration, data.language, data.transcript_timing) || [];
   const following = state.readers.get(id)?.following ?? true;
-  state.readers.set(id, { cues, following, active: -1 });
-  if (!cues.length) return `<pre>${escapeHtml(data.script)}</pre>`;
+  state.readers.set(id, { data, duration, cues, following });
   return `<div class="reader-tools"><span class="hint">${escapeHtml(tr("句子高亮为估算位置，可能略有偏差。"))}</span><button type="button" class="quiet" data-reader-follow="${escapeHtml(id)}">${escapeHtml(tr(following ? "正在跟随播放" : "回到当前句"))}</button></div>
-    <div class="transcript-reader" tabindex="0" data-reader="${escapeHtml(id)}" aria-label="${escapeHtml(tr("台本"))}">${cues.map((cue, i) => `<span class="transcript-sentence" data-cue="${i}">${i === 0 || cues[i - 1].speaker !== cue.speaker ? `<strong class="speaker-label">${escapeHtml(cue.speaker)}</strong>` : ""}${escapeHtml(cue.text)}</span>`).join(" ")}</div>`;
+    <div class="transcript-reader" tabindex="0" data-reader="${escapeHtml(id)}" aria-label="${escapeHtml(tr("台本"))}">${readerSentences(cues, data.script)}</div>`;
 }
 function bindReaders() {
   document.querySelectorAll("[data-reader]").forEach(reader => {
@@ -520,6 +533,20 @@ function updateTranscriptHighlight(force = false) {
   document.querySelectorAll("[data-reader]").forEach(reader => {
     const model = state.readers.get(reader.dataset.reader);
     if (!model) return;
+    // Old recordings can lack saved duration. Rebuild every reader copy once
+    // this track's media metadata arrives, including readers opened before play.
+    if (model.data && !model.duration) {
+      const duration = readerDuration(reader.dataset.reader, model.data);
+      if (duration) {
+        model.duration = duration;
+        model.cues = helper.transcriptCues(model.data.script, duration, model.data.language, model.data.transcript_timing);
+      }
+    }
+    if (reader._diyfmCues !== model.cues) {
+      reader.innerHTML = readerSentences(model.cues, model.data?.script || "");
+      reader._diyfmCues = model.cues;
+      reader._diyfmActiveCue = undefined;
+    }
     const index = reader.dataset.reader === playback.episodeId
       ? helper.cueAt(model.cues, Number(audio.currentTime)) : -1;
     if (index !== reader._diyfmActiveCue) {
@@ -540,6 +567,8 @@ function updateTranscriptHighlight(force = false) {
 audio.addEventListener("timeupdate", () => updateTranscriptHighlight());
 audio.addEventListener("seeked", () => updateTranscriptHighlight(true));
 audio.addEventListener("play", () => updateTranscriptHighlight());
+audio.addEventListener("loadedmetadata", () => updateTranscriptHighlight());
+audio.addEventListener("durationchange", () => updateTranscriptHighlight());
 
 function loadFeatured(language) {
   if (state.featured.has(language)) return Promise.resolve(state.featured.get(language));
@@ -625,7 +654,19 @@ const findListeningEpisode = id => {
 async function listeningTranscript(id) {
   const sample = [...state.featured.values()].find(ep => ep.id === id);
   if (sample) return sample;
-  if (!state.transcripts.has(id)) state.transcripts.set(id, api(`/api/episodes/${id}/transcript`).catch(e => { state.transcripts.delete(id); throw e; }));
+  if (!state.transcripts.has(id)) {
+    const flight = api(`/api/episodes/${id}/transcript`).then(data => {
+      // A draft has no final audio timing and must be fetched again after work
+      // completes. Keep completed recordings reusable across both readers.
+      if ((!data.script || data.status === "generating" || data.status === "failed" || !Number(data.duration_seconds)) && state.transcripts.get(id) === flight)
+        state.transcripts.delete(id);
+      return data;
+    }).catch(e => {
+      if (state.transcripts.get(id) === flight) state.transcripts.delete(id);
+      throw e;
+    });
+    state.transcripts.set(id, flight);
+  }
   return state.transcripts.get(id);
 }
 function seekListening(time) {
@@ -1427,11 +1468,8 @@ async function loadTranscript(id) {
   const target = $("transcript-" + id);
   if (!target) return;
   try {
-    if (!state.transcripts.has(id)) {
-      target.textContent = tr("正在读取已保存的台本…");
-      state.transcripts.set(id, api(`/api/episodes/${id}/transcript`));
-    }
-    const data = await state.transcripts.get(id);
+    if (!state.transcripts.has(id)) target.textContent = tr("正在读取已保存的台本…");
+    const data = await listeningTranscript(id);
     if (!$("transcript-" + id)) return;
     const body = $("transcript-" + id);
     body.innerHTML = trHTML`<p class="hint">

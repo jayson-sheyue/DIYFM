@@ -1,5 +1,5 @@
 // UI messages only. Source messages are stable keys, including legacy local errors.
-import { SHARING_MESSAGES } from "./sharing-messages.mjs?v=2.7.0";
+import { SHARING_MESSAGES } from "./sharing-messages.mjs?v=2.7.1";
 export const MESSAGES = {
   ...SHARING_MESSAGES,
   "节目库": {"en": "Library", "ja": "ライブラリ", "zh-CN": "节目库"},

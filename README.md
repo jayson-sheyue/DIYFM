@@ -70,6 +70,7 @@ The homepage loads only the selected sample. First-time web playback needs a con
 
 - Open **Script & episode details** in a saved episode for its transcript, expressions and available reference sources. The homepage transcript starts open.
 - **Sentence highlighting is approximate.** New episodes use measured audio-turn lengths; sentence positions within each turn are estimated. Older recordings and samples use whole-recording estimates.
+- Draft transcripts viewed during production are fetched again after completion. Older recordings without saved duration gain highlighting when playback loads their audio duration.
 - Scrolling or selecting text manually suspends scroll following. **Back to current sentence** turns following back on. Pausing keeps the highlight; seeking updates its position.
 - **Playback settings** controls speed, **Repeat one** and **Play channel**. Channel playback follows the ready-episode list and wraps after the last; samples and voice/music previews play once.
 - Finished episodes use the mixed audio, including BGM when available. Downloading MP3 does not call a model.
@@ -108,6 +109,8 @@ The Mac build is ad-hoc signed, without Apple notarization; macOS may block down
 ## Language, storage and common questions
 
 - **Change the interface:** **Settings → Interface language → English / 日本語 / 中文**. First launch is English; your choice is remembered. This does not translate saved episodes or change the listening language.
+- **From 2.7.1, new episode titles, summaries and newly generated topic explanations** follow the channel's listening language (English/Japanese), independent of the interface or prompt language. Channel names and theme descriptions retain your input; saved finished episodes are not translated. Retrying older failures converts only the title and summary when needed, preserving saved dialogue and compatible voice segments.
+- **Episode numbers** count completed recordings only. Failed attempts remain in **Messages** and do not consume a number: the first successful recording is Episode 1 even after two failures.
 - **“I don't have a key.”** Use the homepage samples or Discover. A key is needed for production and uncached voice/music previews.
 - **“My key disappeared.”** This is expected after refreshing or quitting. Re-enable it for new production; saved audio remains playable.
 - **“Production failed.”** Open **Messages** and expand the failed item to see the HTTP status and original provider response, including error codes and details. Responses are not summarized or translated; an echoed active API key is redacted. Network failures show the original browser exception without an invented HTTP code. Original responses discarded by older versions cannot be recovered. Failed background music has its own message while the voice-only episode remains playable. Retry when appropriate. Compatible completed stages are reused where possible; remaining calls may incur charges. If music alone fails, DIYFM keeps the voice-only episode.

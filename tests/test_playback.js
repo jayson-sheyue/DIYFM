@@ -662,3 +662,111 @@ test("the same transcript highlights independently in the page and full player",
   run("playback.episodeId='other';updateTranscriptHighlight()");
   assert.deepEqual(Array.from(ctx.readerCopies, r => r.sentence.on), [false, false]);
 });
+
+test('failed attempts do not consume episode ordinals, including retry success', () => {
+  const { ctx, run } = setup();
+  ctx.ordinalShow = { episodes: [
+    { id: 'second', status: 'ready', created_at: '2026-12-08T04:00:00Z' },
+    { id: 'first', status: 'ready', created_at: '2026-12-08T03:00:00Z', retry_of: 'failed-one' },
+    { id: 'failed-two', status: 'failed', created_at: '2026-12-08T02:00:00Z' },
+    { id: 'failed-one', status: 'failed', created_at: '2026-12-08T01:00:00Z' },
+  ] };
+  assert.equal(run("episodeOrdinal(ordinalShow, 'first')"), 1);
+  assert.equal(run("episodeOrdinal(ordinalShow, 'second')"), 2);
+  assert.equal(run("episodeOrdinal(ordinalShow, 'failed-one')"), 0);
+  ctx.ordinalShow.episodes.unshift({ id: 'pending', status: 'generating' });
+  assert.equal(run("episodeOrdinal(ordinalShow, 'pending')"), 3);
+});
+
+test('reading a draft before audio completes does not cache its missing duration', async () => {
+  const { ctx, run, elements } = setup();
+  let reads = 0;
+  ctx.fetch = async () => ({ ok: true, json: async () => ++reads === 1
+    ? { script: 'Host: Hello.', status: 'generating' }
+    : { script: 'Host: Hello.', status: 'ready', duration_seconds: 5, language: 'en' } });
+  ctx.DIYFM_TRANSCRIPT = { transcriptCues: (_script, duration) => duration > 0 ? [{ speaker: 'Host', text: 'Hello.', start: 0, end: duration }] : [] };
+  elements.set('transcript-draft', { textContent: '', innerHTML: '' });
+  await run("loadTranscript('draft')");
+  assert.match(elements.get('transcript-draft').innerHTML, /<pre>/);
+  await run("loadTranscript('draft')");
+  assert.equal(reads, 2);
+  assert.match(elements.get('transcript-draft').innerHTML, /data-cue="0"/);
+  await run("listeningTranscript('draft')");
+  assert.equal(reads, 2, 'completed transcript remains reusable across readers');
+});
+
+test('a legacy transcript uses current episode duration without borrowing another track duration', () => {
+  const { ctx, run } = setup();
+  ctx.DIYFM_TRANSCRIPT = { transcriptCues: (_script, duration) => duration > 0 ? [{ speaker: 'Host', text: 'Hello.', start: 0, end: duration }] : [] };
+  run("state.shows[0].episodes=[{id:'legacy',status:'ready',duration_seconds:7}];audio.duration=100;playback.episodeId='other'");
+  assert.match(run("readerMarkup('legacy',{script:'Host: Hello.'})"), /data-cue="0"/);
+  assert.equal(run("state.readers.get('legacy').duration"), 7);
+  assert.match(run("readerMarkup('unknown',{script:'Host: Hello.'})"), /<pre>/);
+});
+
+test('legacy readers opened before playback both gain cues when their own media duration arrives', async () => {
+  const { transcriptCues, cueAt } = await import('../static/transcript.mjs');
+  const { ctx, run } = setup();
+  ctx.DIYFM_TRANSCRIPT = { transcriptCues, cueAt };
+  run(`
+    readerMarkup('old',{script:'Host: Hello. Welcome back!',language:'en'});
+    globalThis.oldReaders=Array.from({length:2},()=>({
+      dataset:{reader:'old'},innerHTML:'',
+      querySelectorAll(){return []},querySelector(){return null}
+    }));
+    document.querySelectorAll=selector=>selector==='[data-reader]'?oldReaders:[];
+    playback.episodeId='other';audio.duration=50;audio.paused=true;
+    updateTranscriptHighlight();
+  `);
+  assert.equal(run("state.readers.get('old').cues.length"), 0);
+  run("playback.episodeId='old';audio.duration=10;updateTranscriptHighlight()");
+  assert.equal(run("state.readers.get('old').cues.length"), 2);
+  for (const reader of ctx.oldReaders) assert.match(reader.innerHTML, /data-cue="1"/);
+  assert.equal(run("state.readers.get('old').cues[1].end"), 10);
+});
+
+test('generation draft → finished audio → page and player share a refreshed timed transcript', async () => {
+  const { indexedDB } = await import('fake-indexeddb');
+  const { Library } = await import('../static/library.mjs');
+  const { createBrowserAPI } = await import('../static/browser-api.mjs');
+  const { transcriptCues, cueAt } = await import('../static/transcript.mjs');
+  const speaking = deferred(), release = deferred();
+  const backend = createBrowserAPI({
+    library: new Library({ indexedDB, name: 'reader-job-' + crypto.randomUUID() }),
+    editor: async () => ({ title: 'A letter', summary: 'A small story', script: 'Host: Hello.\nGuest: Welcome.',
+      turns: [{ speaker: 'Host', text: 'Hello.' }, { speaker: 'Guest', text: 'Welcome.' }], review: { passed: true } }),
+    synthesize: async () => { speaking.resolve(); await release.promise; return [{ mime: 'audio/L16;rate=24000', data: Buffer.alloc(24000).toString('base64') }]; },
+  });
+  try {
+    await backend.ready;
+    await backend.setKey('unit-test-only-key-' + 'a'.repeat(30));
+    const request = async (path, body) => (await backend.fetch(path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined)).json();
+    const { show } = await request('/api/shows', { title: 'Campus Radio', theme_id: 'custom', wish: 'Warm stories about campus life', language: 'en', music_style: 'none' });
+    const { episode } = await request(`/api/shows/${show.id}/episodes`, { request_id: 'reader-job-01' });
+    await speaking.promise;
+    const { ctx, run, elements } = setup({}, undefined, { fetch: (path, options) => path.endsWith('/transcript') ? backend.fetch(path, options) : new Promise(() => {}) });
+    ctx.DIYFM_TRANSCRIPT = { transcriptCues, cueAt };
+    ctx.testEpisodeId = episode.id;
+    elements.set('transcript-' + episode.id, { innerHTML: '', textContent: '' });
+    await run('loadTranscript(testEpisodeId)');
+    assert.match(elements.get('transcript-' + episode.id).innerHTML, /<pre>/);
+    release.resolve();
+    const deadline = Date.now() + 3000;
+    let saved;
+    do {
+      saved = (await request('/api/shows')).shows[0].episodes[0];
+      if (saved.status !== 'generating') break;
+      await new Promise(resolve => setTimeout(resolve, 5));
+    } while (Date.now() < deadline);
+    assert.equal(saved.status, 'ready');
+    await run('loadTranscript(testEpisodeId)');
+    const data = await run('listeningTranscript(testEpisodeId)');
+    assert.equal(data.status, 'ready');
+    assert.deepEqual(data.transcript_timing.durations, [.5, .5]);
+    assert.match(elements.get('transcript-' + episode.id).innerHTML, /data-cue="1"/);
+    assert.equal(run('state.readers.get(testEpisodeId).cues.length'), 2);
+    const { readWav } = await import('../static/audio.mjs');
+    const audio = readWav(await (await fetch(saved.url)).arrayBuffer());
+    assert.ok(Math.abs(audio.pcm.length / audio.rate - data.duration_seconds) < .001);
+  } finally { release.resolve(); backend.dispose(); }
+});

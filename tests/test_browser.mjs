@@ -22,8 +22,8 @@ import {
   trimSilencePCM,
   normalizeTurnPCM,
   RATE,
-} from "../static/audio.mjs?v=2.7.0";
-import { generate, validateEpisode, speechTurns } from "../static/harness.mjs?v=2.7.0";
+} from "../static/audio.mjs?v=2.7.1";
+import { generate, validateEpisode, speechTurns } from "../static/harness.mjs?v=2.7.1";
 import {
   zipSync,
   strToU8,
@@ -560,8 +560,8 @@ test("required research without real sources fails before speech or script gener
   );
   assert.equal(calls, 2);
 });
-test("episode metadata language is captured separately from the listening language", async () => {
-  const { i18n } = await import("../static/i18n.mjs?v=2.7.0");
+test("episode metadata always uses the channel language across UI switches and backup restore", async () => {
+  const { i18n } = await import("../static/i18n.mjs?v=2.7.1");
   i18n.setLocale("ja");
   let seen;
   const gate = new Promise((resolve) => {
@@ -583,8 +583,8 @@ test("episode metadata language is captured separately from the listening langua
     i18n.setLocale("zh-CN");
     seen();
     const { ep } = await finished(api, show.id);
-    assert.equal(ep.input.metadata_language, "ja");
-    assert.equal(input.metadata_language, "ja");
+    assert.equal(ep.input.metadata_language, "en");
+    assert.equal(input.metadata_language, "en");
     assert.equal(ep.language, "en");
     assert.equal(input.language, "en");
     const archive = await (await api.fetch("/api/backup")).arrayBuffer();
@@ -593,7 +593,7 @@ test("episode metadata language is captured separately from the listening langua
     await restored.importBackup(archive);
     const restoredEpisode = (await call(restored, "/api/shows")).data.shows[0]
       .episodes[0];
-    assert.equal(restoredEpisode.input.metadata_language, "ja");
+    assert.equal(restoredEpisode.input.metadata_language, "en");
   } finally {
     i18n.setLocale("en");
     seen?.();
@@ -620,7 +620,7 @@ test("episode metadata language is captured separately from the listening langua
       ),
     /stop-after-planning/,
   );
-  assert.match(prompt, /One sentence in English/);
+  assert.match(prompt, /One sentence in Japanese/);
   assert.match(prompt, /"language":"日语"/);
   assert.doesNotMatch(prompt, /中文搭桥/);
 });
@@ -1053,4 +1053,53 @@ test("text and speech failures persist original provider errors; music failures 
     const preview = await api.fetch("/api/voices/preview", jsonRequest("POST", { voice: "Puck", language: "en", force: true }));
     if (stage === "speech") assert.equal((await preview.json()).message, expected);
   }
+});
+
+test('title and summary prompts follow the channel language even with a conflicting UI-language snapshot', async () => {
+  const plan = { interpretation: 'A campus story', topic: 'Campus life', angle: 'A small misunderstanding',
+    expressions: ['hello', 'welcome'], needs_search: false };
+  for (const [language, name] of [['en', 'English'], ['ja', 'Japanese']]) {
+    let prompt;
+    await assert.rejects(generate({ title: 'Campus Radio', wish: 'Warm English stories about campus life',
+      language, difficulty: 'basic', length: 'BRIEF', metadata_language: 'zh-CN' },
+      { models: DEFAULT_MODELS }, 'A funny English story', async () => {}, async () => {}, { plan },
+      async (_snapshot, value) => { prompt = value; throw Error('stop-before-model-call'); }), /stop-before-model-call/);
+    assert.ok(prompt.includes(`Short title in ${name}`));
+    assert.ok(prompt.includes(`Story summary in ${name}`));
+    assert.doesNotMatch(prompt, /Simplified Chinese/);
+  }
+});
+
+test('retry converts legacy UI-language metadata without rewriting dialogue or repeating cached voices', async () => {
+  let fail = true, edits = 0, translations = 0, voices = 0;
+  const { api, show, library } = await fixture({
+    editor: async () => { edits++; return structuredClone(content); },
+    synthesize: async () => { voices++; if (fail && voices === 2) throw Error('controlled second turn failure'); return [audioPart]; },
+    request: async (_snapshot, _path, body) => {
+      translations++;
+      assert.match(body.contents[0].parts[0].text, /Translate only the episode title and summary into English/);
+      return { candidates: [{ content: { parts: [{ text: JSON.stringify({ title: 'A test letter', summary: 'An independent letter' }) }] } }] };
+    },
+  });
+  await call(api, `/api/shows/${show.id}/episodes`, 'POST', episodeBody());
+  const original = (await finished(api, show.id)).ep;
+  assert.equal(original.status, 'failed');
+  const shows = await library.get('shows');
+  shows[0].episodes[0].input.metadata_language = 'zh-CN';
+  await library.write([['shows', shows]]);
+  fail = false;
+  await call(api, `/api/shows/${show.id}/episodes`, 'POST', episodeBody({ retry_episode_id: original.id }));
+  const retry = (await finished(api, show.id)).ep;
+  assert.equal(retry.status, 'ready');
+  assert.equal(retry.title, 'A test letter');
+  const transcript = (await call(api, `/api/episodes/${retry.id}/transcript`)).data;
+  assert.equal(transcript.summary, 'An independent letter');
+  assert.equal(transcript.script, content.script);
+  assert.equal(retry.input.metadata_language, 'en');
+  assert.equal(edits, 1);
+  assert.equal(translations, 1);
+  assert.equal(voices, 3, 'only the unfinished second turn is synthesized on retry');
+  const unchanged = (await library.get('shows'))[0].episodes.find(ep => ep.id === original.id);
+  assert.equal(unchanged.title, content.title, 'the saved original attempt is preserved');
+  api.dispose();
 });
