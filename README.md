@@ -6,21 +6,19 @@
 
 **[Listen now — no account or key](https://jayson-sheyue.github.io/DIYFM/) · [Download Mac / Android](https://github.com/jayson-sheyue/DIYFM/releases/latest)**
 
-<p><img src="docs/images/2.7.0-portrait-library.png" width="260" alt="Library"> <img src="docs/images/2.7.0-portrait-player.png" width="260" alt="Full-screen player"></p>
+![The English interface and a ready-to-play public sample](docs/images/2.7.1/listen-home-en.png)
 
-*2.7.0 Android portrait screens, captured on an API 36 emulator with synthetic channels and test tones. The screenshots below this section show the older 2.5.0 web edition.*
+*DIYFM 2.7.1, with the matching English interface. Desktop and phone layouts are real responsive Web UI, not native-device captures. Public samples and demonstration drafts only; no private library, real key or paid generation. [Media provenance](docs/images/README.md).*
 
-Version **2.7.0** rebuilds the phone experience around **Library → channel episodes → episode details → full-screen player**. Search saved channels, minimize playback to a single compact bar, and keep finished episodes playing while browsing on phone widths. Transcript, speed and repeat controls open when needed; production and management live in channel options. Android Back closes the current layer before leaving the app.
+## What you can do
 
-Version **2.6.3** simplifies Discover submissions to **one ZIP**. **Share channel → Save submission ZIP** automatically compresses a listening copy, keeps local original audio intact, and saves one attachment under 25MB. No volume management or external hosting is needed. Compressed ZIPs require 2.6.3+; original-audio WAV packages remain available and compatible with older clients.
+- **Listen before setting anything up.** English and Japanese samples and curated channels need no account or key. Mac and Android bundle samples for offline listening.
+- **Make a series around your interests.** Choose a theme, listening language, level and about 3 / 5 / 10 / 15 minutes, then reuse those preferences for each episode.
+- **Choose two hosts and a music scene.** Pick the voices separately; use no music, a preset or custom mood keywords for optional Lyria BGM.
+- **Keep listening on your phone.** Open the full-screen player, follow the estimated current sentence, or minimize playback while browsing. Speed, repeat and channel playback are available.
+- **Keep and share the result.** Save MP3s, share selected episodes with audio and transcripts in one channel ZIP, or export a full library backup.
 
-Version **2.6.2** adds **Save submission attachments**: large channel packages split into ZIPs under 25MB. Save every part and attach them to one Discover submission; review tooling restores one complete channel without external hosting or audio re-encoding. Limits remain 50 episodes / 100 MiB.
-
-Version **2.6.1** fixes continuing an imported ZIP channel: if its production theme is missing, **Make next episode** opens a one-time series setup. Save the theme and preferences without a key or model call, then make a new episode. Existing episodes and credits are preserved; complete backups retain their existing locked setup.
-
-Version **2.6.0** adds **Custom keywords or scene** under background music. Enter a few words such as “heartbreak, rainy night” or “epic grandeur”; DIYFM polishes them with your selected text model and sends the instrumental prompt to Lyria. The first custom result uses both text and music calls. Cached previews make no model call; regenerate reuses the polished prompt. Keywords (up to 240 characters) are saved with the series and remain locked after creation.
-
-Version **2.5.2** displays original provider error bodies and HTTP status codes in Messages. Version 2.5.1 fixed spoken TTS directions and added model presets with custom IDs across Web, macOS and Android.
+**In 2.7.1:** new episode titles and summaries follow the series' listening language, failed attempts do not consume episode numbers, and missing highlights in some older transcripts are fixed. [Release notes](https://github.com/jayson-sheyue/DIYFM/releases/tag/v2.7.1).
 
 ## Quick start
 
@@ -37,11 +35,19 @@ Version **2.5.2** displays original provider error bodies and HTTP status codes 
 
 The homepage loads only the selected sample. First-time web playback needs a connection; Mac and Android bundle both samples for offline listening. Saved episodes can play offline while the application is available. There are no quizzes, microphone permissions, voice recordings or streaks to maintain.
 
+### From library to transcript, without stopping playback
+
+![Phone library and full-screen player](docs/images/2.7.1/phone-player-en.png)
+
+![English UI: episode list, full player, highlighted transcript and mini player](docs/images/2.7.1/listening-flow-en.gif)
+
+*Animated walkthrough assembled from four captured UI states; it is not a continuous screen recording. Each step keeps the library on the left and shows the next listening view on the right.*
+
 ## Make your own series
 
 ### 1. Enable your key
 
-![Settings: empty Gemini API key field, Enable key for this page and backup controls](docs/images/key-settings.png)
+![Settings: interface language, collapsed production/key options and library backup controls](docs/images/2.7.1/settings-backup-en.png)
 
 1. Get your own Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
 2. Open **Settings → Production & previews → Your API key**, paste it, and choose **Enable key for this page**. The field clears and the page shows the enabled status.
@@ -52,7 +58,7 @@ The homepage loads only the selected sample. First-time web playback needs a con
 
 ### 2. Name the series and choose its theme
 
-![New series form: name, theme, listening language, level, duration and upfront key guidance](docs/images/create-series.png)
+![Create a series: name, theme, target language, level and episode length](docs/images/2.7.1/create-series-en.png)
 
 1. Enter a **Series name**, such as `Small Everyday Surprises`.
 2. Choose **Everyday surprises**, **Love & friendship**, **Life at work**, **Surprise**, or **Custom**. For Custom, describe the kind of stories you would enjoy, for example:
@@ -64,9 +70,15 @@ The homepage loads only the selected sample. First-time web playback needs a con
 
 **Series settings lock after creation**, including theme, language, level, duration, voices and music. Start another series for a different setup. The form screenshot is an example draft; no paid episode was generated for it.
 
+### 3. Give both hosts a voice and choose the music
+
+![Two host voice selectors and custom music mood keywords](docs/images/2.7.1/voices-bgm-en.png)
+
+Choose the two host voices separately. BGM can be off, a preset, or **Custom keywords or scene**: describe a mood in up to 240 characters. DIYFM refines the description into an instrumental prompt, then asks Lyria to create the music. Voice previews for the same model, voice and language are reused for seven days; uncached voice and music previews may incur charges. Music keywords are saved with the series and lock after creation.
+
 ## Listen and read along
 
-![Japanese public sample paused at 0:12, with the estimated current sentence highlighted and the player visible](docs/images/read-along.png)
+![Phone transcript with the estimated current sentence, beside the minimized player](docs/images/2.7.1/read-along-en.png)
 
 - Open **Script & episode details** in a saved episode for its transcript, expressions and available reference sources. The homepage transcript starts open.
 - **Sentence highlighting is approximate.** New episodes use measured audio-turn lengths; sentence positions within each turn are estimated. Older recordings and samples use whole-recording estimates.
@@ -79,7 +91,7 @@ AI-generated fictional letters and synthesized voices are intended for casual li
 
 ## Save, discover and share
 
-![Discover: curated English and Japanese channels with Preview and Add to library actions](docs/images/discover.png)
+![Discover English and Japanese channels, preview and save them locally](docs/images/2.7.1/discover-en.png)
 
 | Task | Action | Result |
 | --- | --- | --- |
@@ -93,6 +105,12 @@ AI-generated fictional letters and synthesized voices are intended for casual li
 Use a **channel package** for public sharing: a whole-library backup can contain private wishes and production material. Neither file exports your API key. Discover snapshots already on your device do not auto-update. Optional **Submit your channel** opens a public GitHub form and requires a GitHub account. [Sharing, credits and catalog guide](docs/sharing.md).
 
 Maintainers can unlist an approved Discover channel by adding `channel-unlist` to its original submission issue. After deployment, the workflow marks it `channel-unlisted`. Saved listener copies remain available. [Unlisting and re-listing guide](docs/sharing.md#unlist-a-channel-as-a-maintainer).
+
+### Take the finished episodes with you
+
+![Select finished episodes and save one channel sharing or submission ZIP](docs/images/2.7.1/share-channel-en.png)
+
+Choose the episodes and public credits, then save a sharing ZIP for another listener or a compressed submission ZIP for Discover. Recipients can preview before importing and listen without a key. For a private device move, use **Settings → Export backup** instead.
 
 For Discover submissions, choose **Share channel → Save submission ZIP** and attach the single compressed file. Local originals stay intact. Limits remain 50 episodes / 100 MiB; v2 compressed packages require DIYFM 2.6.3+, while ordinary v1 WAV imports stay compatible.
 
